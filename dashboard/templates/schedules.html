@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}Schedules · GateAI{% endblock %}
+{% block page_title %}Schedules{% endblock %}
+{% block page_subtitle %}Automate gate opening and closing times.{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Gate Schedules</h2>
+            <p>Scheduled gate actions will appear here.</p>
+        </div>
+
+        <button class="primary-button">
+            Add Schedule
+        </button>
+    </div>
+
+    <div class="empty-state">
+        <div class="empty-icon">◷</div>
+        <h3>No schedules configured</h3>
+        <p>Create your first automated gate schedule.</p>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/page-clock.js') }}"></script>
+{% endblock %}

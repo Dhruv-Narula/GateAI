@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+
+{% block title %}History · GateAI{% endblock %}
+{% block page_title %}History{% endblock %}
+{% block page_subtitle %}
+Review vehicle detections and access decisions.
+{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Detection History</h2>
+            <p>
+                Persistent records from simulated
+                and future camera detections.
+            </p>
+        </div>
+
+        <button
+            id="clear-history"
+            class="danger-button"
+        >
+            Clear History
+        </button>
+    </div>
+
+    <div class="history-toolbar">
+        <input
+            id="history-search"
+            placeholder="Search by plate"
+            maxlength="12"
+        >
+
+        <select id="history-filter">
+            <option value="all">
+                All detections
+            </option>
+
+            <option value="authorized">
+                Authorized
+            </option>
+
+            <option value="unauthorized">
+                Unauthorized
+            </option>
+        </select>
+
+        <button
+            id="refresh-history"
+            class="secondary-button"
+        >
+            Refresh
+        </button>
+    </div>
+
+    <div class="history-table-wrapper">
+        <table class="history-table">
+            <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Plate</th>
+                    <th>Owner</th>
+                    <th>Vehicle</th>
+                    <th>Confidence</th>
+                    <th>Status</th>
+                    <th>Action</th>
+                    <th>Source</th>
+                </tr>
+            </thead>
+
+            <tbody id="history-body">
+                <tr>
+                    <td colspan="8">
+                        Loading history...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script
+    src="{{ url_for('static', filename='js/socket.js') }}"
+></script>
+
+<script
+    src="{{ url_for('static', filename='js/history.js') }}"
+></script>
+{% endblock %}

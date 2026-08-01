@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Settings · GateAI{% endblock %}
+{% block page_title %}Settings{% endblock %}
+{% block page_subtitle %}Configure GateAI services and simulation tools.{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>System Settings</h2>
+            <p>GateAI configuration will appear here.</p>
+        </div>
+    </div>
+
+    <div class="empty-state">
+        <div class="empty-icon">⚙</div>
+        <h3>Settings coming next</h3>
+        <p>The detection simulator will live on this page.</p>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/page-clock.js') }}"></script>
+{% endblock %}

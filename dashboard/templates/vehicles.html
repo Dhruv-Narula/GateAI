@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block title %}Vehicles · GateAI{% endblock %}
+{% block page_title %}Vehicles{% endblock %}
+{% block page_subtitle %}
+Manage authorized vehicles and simulate detections.
+{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <div class="panel-header">
+        <div>
+            <h2>Vehicle Database</h2>
+            <p>Vehicles recognized by GateAI.</p>
+        </div>
+
+        <button id="show-add-vehicle" class="primary-button">
+            Add Vehicle
+        </button>
+    </div>
+
+    <form id="vehicle-form" class="vehicle-form hidden">
+        <label>
+            Plate
+            <input
+                id="vehicle-plate"
+                maxlength="12"
+                placeholder="8HRX739"
+                required
+            >
+        </label>
+
+        <label>
+            Owner
+            <input
+                id="vehicle-owner"
+                placeholder="Dad"
+                required
+            >
+        </label>
+
+        <label>
+            Vehicle
+            <input
+                id="vehicle-name"
+                placeholder="BMW M4 Competition"
+                required
+            >
+        </label>
+
+        <label class="checkbox-label">
+            <input id="vehicle-authorized" type="checkbox" checked>
+            Authorized
+        </label>
+
+        <div class="vehicle-form-actions">
+            <button type="submit" class="primary-button">
+                Save Vehicle
+            </button>
+
+            <button
+                id="cancel-add-vehicle"
+                type="button"
+                class="secondary-button"
+            >
+                Cancel
+            </button>
+        </div>
+    </form>
+
+    <div id="vehicle-grid" class="vehicle-grid">
+        <div class="empty-state">
+            <div class="empty-icon">◆</div>
+            <h3>Loading vehicles</h3>
+        </div>
+    </div>
+</section>
+
+<section class="panel simulator-panel">
+    <div class="panel-header">
+        <div>
+            <h2>Unknown Vehicle Simulator</h2>
+            <p>Test an unauthorized detection without a camera.</p>
+        </div>
+    </div>
+
+    <div class="unknown-simulator">
+        <input
+            id="unknown-plate"
+            maxlength="12"
+            placeholder="Enter unknown plate"
+        >
+
+        <button id="simulate-unknown" class="danger-button">
+            Simulate Detection
+        </button>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/socket.js') }}"></script>
+<script src="{{ url_for('static', filename='js/vehicles.js') }}"></script>
+{% endblock %}

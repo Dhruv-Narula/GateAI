@@ -1,0 +1,14 @@
+[
+  {
+    "plate": "9AHM376",
+    "owner": "Dad",
+    "vehicle": "BMW M4 Competition",
+    "authorized": true
+  },
+  {
+    "plate": "8HRX739",
+    "owner": "Mom",
+    "vehicle": "Tesla Model X",
+    "authorized": true
+  }
+]

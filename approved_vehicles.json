@@ -1,0 +1,14 @@
+{
+  "vehicles": [
+    {
+      "plate": "8HRX739",
+      "name": "Tesla",
+      "enabled": true
+    },
+    {
+      "plate": "9AHM376",
+      "name": "M4",
+      "enabled": true
+    }
+  ]
+}

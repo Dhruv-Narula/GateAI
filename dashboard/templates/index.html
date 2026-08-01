@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard · GateAI{% endblock %}
+
+{% block page_title %}Dashboard{% endblock %}
+
+{% block page_subtitle %}
+Monitor your gate, camera, and vehicle activity.
+{% endblock %}
+
+{% block content %}
+<section class="service-bar">
+    <div class="service-item">
+        <span
+            id="camera-service-dot"
+            class="service-dot offline"
+        ></span>
+
+        <div>
+            <div class="service-label">Camera</div>
+            <div id="camera-service-text" class="service-value">
+                Checking
+            </div>
+        </div>
+    </div>
+
+    <div class="service-item">
+        <span
+            id="alpr-service-dot"
+            class="service-dot offline"
+        ></span>
+
+        <div>
+            <div class="service-label">ALPR</div>
+            <div id="alpr-service-text" class="service-value">
+                Not running
+            </div>
+        </div>
+    </div>
+
+    <div class="service-item">
+        <span
+            id="relay-service-dot"
+            class="service-dot offline"
+        ></span>
+
+        <div>
+            <div class="service-label">Relay</div>
+            <div id="relay-service-text" class="service-value">
+                Simulation
+            </div>
+        </div>
+    </div>
+
+    <div class="service-item">
+        <span class="service-dot online"></span>
+
+        <div>
+            <div class="service-label">Remote access</div>
+            <div class="service-value">Tailscale</div>
+        </div>
+    </div>
+</section>
+
+<section class="dashboard-grid">
+    <article class="panel camera-panel">
+        <div class="panel-header">
+            <div>
+                <h2>Live Camera</h2>
+                <p>Primary gate entrance</p>
+            </div>
+
+            <div class="live-badge">
+                <span></span>
+                Live
+            </div>
+        </div>
+
+        <div class="camera-frame">
+            <img
+                src="{{ url_for('video.video_feed') }}"
+                alt="Gate camera livestream"
+            >
+
+            <div class="camera-overlay">
+                <span id="camera-resolution">1280 × 720</span>
+                <span id="camera-fps">0 FPS</span>
+            </div>
+        </div>
+    </article>
+
+    <aside class="status-column">
+        <article class="panel gate-card">
+            <div class="card-label">Gate Status</div>
+
+            <div class="gate-status-row">
+                <div>
+                    <div
+                        id="gate-status"
+                        class="large-value"
+                    >
+                        Closed
+                    </div>
+
+                    <div class="muted">
+                        Relay control is in simulation mode
+                    </div>
+                </div>
+
+                <div
+                    id="gate-icon"
+                    class="gate-icon closed"
+                >
+                    ▥
+                </div>
+            </div>
+
+            <div class="button-row">
+                <button class="secondary-button" disabled>
+                    Open
+                </button>
+
+                <button class="secondary-button" disabled>
+                    Close
+                </button>
+            </div>
+        </article>
+
+        <article class="panel detection-card">
+            <div class="panel-header compact">
+                <div>
+                    <h2>Last Detection</h2>
+                    <p>Most recently recognized vehicle</p>
+                </div>
+            </div>
+
+            <div class="plate-display">
+                <span id="last-plate">No plate detected</span>
+            </div>
+
+            <div class="detail-list">
+                <div class="detail-row">
+                    <span>Owner</span>
+                    <strong id="owner">Unknown</strong>
+                </div>
+
+                <div class="detail-row">
+                    <span>Confidence</span>
+                    <strong id="confidence">0%</strong>
+                </div>
+
+                <div class="detail-row">
+                    <span>Authorization</span>
+
+                    <strong
+                        id="authorization"
+                        class="status-neutral"
+                    >
+                        Waiting
+                    </strong>
+                </div>
+            </div>
+
+            <div class="test-buttons">
+                <button
+                    id="test-authorized"
+                    class="primary-button"
+                >
+                    Test Authorized
+                </button>
+
+                <button
+                    id="test-unauthorized"
+                    class="danger-button"
+                >
+                    Test Unauthorized
+                </button>
+            </div>
+        </article>
+    </aside>
+</section>
+
+<section class="metrics-grid">
+    <article class="metric-card">
+        <div class="metric-label">CPU Usage</div>
+        <div id="cpu-percent" class="metric-value">0%</div>
+
+        <div class="progress-track">
+            <div id="cpu-bar" class="progress-bar"></div>
+        </div>
+    </article>
+
+    <article class="metric-card">
+        <div class="metric-label">Memory</div>
+        <div id="memory-percent" class="metric-value">0%</div>
+
+        <div class="progress-track">
+            <div id="memory-bar" class="progress-bar"></div>
+        </div>
+    </article>
+
+    <article class="metric-card">
+        <div class="metric-label">Storage</div>
+        <div id="disk-percent" class="metric-value">0%</div>
+
+        <div class="progress-track">
+            <div id="disk-bar" class="progress-bar"></div>
+        </div>
+    </article>
+
+    <article class="metric-card">
+        <div class="metric-label">Pi Temperature</div>
+        <div id="cpu-temperature" class="metric-value">--°C</div>
+        <div class="metric-note">CPU thermal sensor</div>
+    </article>
+</section>
+
+<section class="panel activity-panel">
+    <div class="panel-header">
+        <div>
+            <h2>Recent Activity</h2>
+            <p>Vehicle detections and gate events</p>
+        </div>
+
+        <a
+            href="{{ url_for('dashboard.history') }}"
+            class="text-button"
+        >
+            View all
+        </a>
+    </div>
+
+    <div id="activity-content">
+        <div class="empty-state">
+            <div class="empty-icon">◎</div>
+            <h3>No recent activity</h3>
+            <p>Vehicle detections will appear here.</p>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script
+    src="{{ url_for('static', filename='js/activity.js') }}"
+></script>
+
+<script
+    src="{{ url_for('static', filename='js/socket.js') }}"
+></script>
+
+<script
+    src="{{ url_for('static', filename='js/dashboard.js') }}"
+></script>
+{% endblock %}

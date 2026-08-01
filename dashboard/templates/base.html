@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+    <title>{% block title %}GateAI{% endblock %}</title>
+
+    <link
+        rel="stylesheet"
+        href="{{ url_for('static', filename='css/style.css') }}"
+    >
+</head>
+
+<body>
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">G</div>
+
+            <div>
+                <div class="brand-name">GateAI</div>
+                <div class="brand-subtitle">Access Control</div>
+            </div>
+        </div>
+
+        <nav class="navigation">
+            <a
+                href="{{ url_for('dashboard.dashboard') }}"
+                class="nav-item {% if active_page == 'dashboard' %}active{% endif %}"
+            >
+                <span class="nav-icon">⌂</span>
+                <span>Dashboard</span>
+            </a>
+
+            <a
+                href="{{ url_for('dashboard.cameras') }}"
+                class="nav-item {% if active_page == 'cameras' %}active{% endif %}"
+            >
+                <span class="nav-icon">◉</span>
+                <span>Cameras</span>
+            </a>
+
+            <a
+                href="{{ url_for('dashboard.vehicles') }}"
+                class="nav-item {% if active_page == 'vehicles' %}active{% endif %}"
+            >
+                <span class="nav-icon">◆</span>
+                <span>Vehicles</span>
+            </a>
+
+            <a
+                href="{{ url_for('dashboard.history') }}"
+                class="nav-item {% if active_page == 'history' %}active{% endif %}"
+            >
+                <span class="nav-icon">≡</span>
+                <span>History</span>
+            </a>
+
+            <a
+                href="{{ url_for('dashboard.schedules') }}"
+                class="nav-item {% if active_page == 'schedules' %}active{% endif %}"
+            >
+                <span class="nav-icon">◷</span>
+                <span>Schedules</span>
+            </a>
+
+            <a
+                href="{{ url_for('dashboard.settings') }}"
+                class="nav-item {% if active_page == 'settings' %}active{% endif %}"
+            >
+                <span class="nav-icon">⚙</span>
+                <span>Settings</span>
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="connection-dot"></div>
+
+            <div>
+                <div class="connection-title">Remote Access</div>
+                <div class="connection-subtitle">
+                    Tailscale connected
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <div class="app-shell">
+        <header class="topbar">
+            <div>
+                <h1>{% block page_title %}GateAI{% endblock %}</h1>
+                <p>{% block page_subtitle %}{% endblock %}</p>
+            </div>
+
+            <div class="topbar-right">
+                <div class="system-online">
+                    <span class="pulse-dot"></span>
+                    System Online
+                </div>
+
+                <div id="current-time" class="clock">--:--:--</div>
+            </div>
+        </header>
+
+        <main class="main-content">
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+
+    <div id="toast" class="toast">
+        <div id="toast-title" class="toast-title"></div>
+        <div id="toast-message" class="toast-message"></div>
+    </div>
+
+    <script
+        src="{{ url_for('static', filename='js/socket.io.min.js') }}"
+    ></script>
+
+    <script
+        src="{{ url_for('static', filename='js/ui.js') }}"
+    ></script>
+
+    {% block scripts %}{% endblock %}
+</body>
+</html>

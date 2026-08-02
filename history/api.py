@@ -1,6 +1,6 @@
 from flask import Blueprint, jsonify, request
 
-from services.history_store import HistoryStore
+from history.store import HistoryStore
 
 
 def create_history_blueprint(

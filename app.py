@@ -3,10 +3,10 @@ from pathlib import Path
 from flask import Flask
 from flask_socketio import SocketIO
 
-from dashboard.api.history import create_history_blueprint
-from services.history_store import HistoryStore
-from dashboard.api.vehicles import create_vehicle_blueprint
-from services.vehicle_store import VehicleStore
+from history.api import create_history_blueprint
+from history.store import HistoryStore
+from vehicles.api import create_vehicle_blueprint
+from vehicles.store import VehicleStore
 from camera.manager import CameraManager
 from dashboard.api.status import create_status_blueprint
 from dashboard.api.testing import create_testing_blueprint

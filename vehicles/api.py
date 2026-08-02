@@ -4,8 +4,8 @@ from flask_socketio import SocketIO
 from camera.manager import CameraManager
 from dashboard.models.system_state import SystemState
 from dashboard.utils.status_builder import build_status
-from services.history_store import HistoryStore
-from services.vehicle_store import VehicleStore
+from history.store import HistoryStore
+from vehicles.store import VehicleStore
 
 
 def create_vehicle_blueprint(

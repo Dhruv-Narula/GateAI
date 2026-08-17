@@ -7,6 +7,7 @@ from camera.manager import CameraManager
 
 from detection.api import create_detection_blueprint
 from detection.service import DetectionService
+from detection.simulator import DetectionSimulator
 
 from history.api import create_history_blueprint
 from history.service import HistoryService
@@ -73,6 +74,11 @@ def create_app():
         socketio,
     )
 
+    detection_simulator = DetectionSimulator(
+        vehicle_service,
+        detection_service,
+    )
+
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(create_video_blueprint(camera))
     app.register_blueprint(
@@ -86,8 +92,7 @@ def create_app():
 
     app.register_blueprint(
         create_detection_blueprint(
-            vehicle_service,
-            detection_service,
+            detection_simulator
         )
     )
 

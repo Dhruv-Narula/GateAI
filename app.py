@@ -5,6 +5,7 @@ from flask_socketio import SocketIO
 
 from camera.manager import CameraManager
 
+from detection.api import create_detection_blueprint
 from detection.service import DetectionService
 
 from history.api import create_history_blueprint
@@ -79,6 +80,12 @@ def create_app():
     )
     app.register_blueprint(
         create_vehicle_blueprint(
+            vehicle_service
+        )
+    )
+
+    app.register_blueprint(
+        create_detection_blueprint(
             vehicle_service,
             detection_service,
         )

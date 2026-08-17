@@ -107,30 +107,13 @@ function updateDashboard(data) {
     updateMetrics(data);
 }
 
-async function runTest(endpoint) {
-    try {
-        const response = await fetch(endpoint, {
-            method: "POST",
-        });
-
-        if (!response.ok) {
-            throw new Error(`HTTP ${response.status}`);
-        }
-    } catch (error) {
-        console.error("Test request failed:", error);
-
-        GateAIUI.showToast(
-            "Test failed",
-            "The Raspberry Pi did not accept the request.",
-        );
-    }
-}
-
 GateAISocket.socket.on("status_update", (data) => {
     updateDashboard(data);
 });
 
 GateAISocket.socket.on("detection", (data) => {
+    console.log("Detection payload:", data);
+
     updateDashboard(data);
     GateAIActivity.addDetectionActivity(data);
 
@@ -139,13 +122,18 @@ GateAISocket.socket.on("detection", (data) => {
     const confidence =
         Number(data.confidence || 0).toFixed(1);
 
+    const isAuthorized =
+        data.authorized === true ||
+        data.authorized === 1 ||
+        data.authorized === "true";
+
     if (plate === lastKnownPlate) {
         return;
     }
 
     lastKnownPlate = plate;
 
-    if (data.authorized === true) {
+    if (isAuthorized) {
         GateAIUI.showToast(
             `${owner} arrived`,
             `${plate} • ${confidence}% confidence • Authorized`,
@@ -158,23 +146,6 @@ GateAISocket.socket.on("detection", (data) => {
     }
 });
 
-const authorizedButton =
-    GateAIUI.byId("test-authorized");
-
-const unauthorizedButton =
-    GateAIUI.byId("test-unauthorized");
-
-if (authorizedButton) {
-    authorizedButton.addEventListener("click", () => {
-        runTest("/api/test/authorized");
-    });
-}
-
-if (unauthorizedButton) {
-    unauthorizedButton.addEventListener("click", () => {
-        runTest("/api/test/unauthorized");
-    });
-}
 
 GateAIUI.updateClock();
 window.setInterval(GateAIUI.updateClock, 1000);

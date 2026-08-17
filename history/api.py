@@ -1,10 +1,10 @@
 from flask import Blueprint, jsonify, request
 
-from history.store import HistoryStore
+from history.service import HistoryService
 
 
 def create_history_blueprint(
-    history_store: HistoryStore,
+    history_service: HistoryService,
 ) -> Blueprint:
     history_bp = Blueprint(
         "history_api",
@@ -30,7 +30,7 @@ def create_history_blueprint(
         except ValueError:
             limit = 100
 
-        records = history_store.get_recent(
+        records = history_service.get_recent(
             limit=limit,
             authorization=authorization,
             plate_query=plate_query or None,
@@ -45,9 +45,7 @@ def create_history_blueprint(
 
     @history_bp.delete("/api/history")
     def clear_history():
-        deleted_count = (
-            history_store.delete_all()
-        )
+        deleted_count = history_service.clear()
 
         return jsonify(
             {

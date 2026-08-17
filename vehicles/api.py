@@ -1,19 +1,12 @@
 from flask import Blueprint, jsonify, request
-from flask_socketio import SocketIO
 
-from camera.manager import CameraManager
-from dashboard.models.system_state import SystemState
-from dashboard.utils.status_builder import build_status
-from history.store import HistoryStore
-from vehicles.store import VehicleStore
+from detection.service import DetectionService
+from vehicles.service import VehicleService
 
 
 def create_vehicle_blueprint(
-    vehicle_store: VehicleStore,
-    history_store: HistoryStore,
-    system_state: SystemState,
-    camera: CameraManager,
-    socketio: SocketIO,
+    vehicle_service: VehicleService,
+    detection_service: DetectionService,
 ) -> Blueprint:
     vehicle_bp = Blueprint("vehicle_api", __name__)
 
@@ -21,7 +14,7 @@ def create_vehicle_blueprint(
     def get_vehicles():
         return jsonify(
             {
-                "vehicles": vehicle_store.get_all(),
+                "vehicles": vehicle_service.get_all(),
             }
         )
 
@@ -30,7 +23,7 @@ def create_vehicle_blueprint(
         data = request.get_json(silent=True) or {}
 
         try:
-            vehicle = vehicle_store.add(data)
+            vehicle = vehicle_service.add(data)
         except ValueError as error:
             return jsonify(
                 {
@@ -48,7 +41,7 @@ def create_vehicle_blueprint(
 
     @vehicle_bp.delete("/api/vehicles/<plate>")
     def delete_vehicle(plate: str):
-        deleted = vehicle_store.delete(plate)
+        deleted = vehicle_service.delete(plate)
 
         if not deleted:
             return jsonify(
@@ -60,49 +53,9 @@ def create_vehicle_blueprint(
 
         return jsonify({"success": True})
 
-    def publish_detection(detection: dict):
-        saved_detection = history_store.add_detection(
-            detection
-        )
-
-        dashboard_detection = {
-            **detection,
-            "history_id": saved_detection["id"],
-            "timestamp": saved_detection["timestamp"],
-            "source": saved_detection["source"],
-            "gate_action": saved_detection["gate_action"],
-        }
-
-        system_state.update(dashboard_detection)
-
-        socketio.emit(
-            "detection",
-            dashboard_detection,
-        )
-
-        socketio.emit(
-            "history_update",
-            saved_detection,
-        )
-
-        socketio.emit(
-            "status_update",
-            build_status(
-                system_state,
-                camera,
-            ),
-        )
-
-        return jsonify(
-            {
-                "success": True,
-                "detection": saved_detection,
-            }
-        )
-
     @vehicle_bp.post("/api/simulator/<plate>")
     def simulate_vehicle(plate: str):
-        vehicle = vehicle_store.find(plate)
+        vehicle = vehicle_service.find(plate)
 
         if vehicle is None:
             return jsonify(
@@ -112,19 +65,16 @@ def create_vehicle_blueprint(
                 }
             ), 404
 
-        return publish_detection(
+        detection = detection_service.process_plate(
+            plate=vehicle["plate"],
+            confidence=97.4,
+            source="simulator",
+        )
+
+        return jsonify(
             {
-                "last_plate": vehicle["plate"],
-                "owner": vehicle["owner"],
-                "confidence": 97.4,
-                "authorized": vehicle["authorized"],
-                "vehicle": vehicle["vehicle"],
-                "source": "simulator",
-                "gate_action": (
-                    "Approved"
-                    if vehicle["authorized"]
-                    else "Denied"
-                ),
+                "success": True,
+                "detection": detection,
             }
         )
 
@@ -132,19 +82,20 @@ def create_vehicle_blueprint(
     def simulate_unknown():
         data = request.get_json(silent=True) or {}
 
-        plate = VehicleStore.normalize_plate(
-            str(data.get("plate", "UNKNOWN"))
+        plate = str(
+            data.get("plate", "UNKNOWN")
         )
 
-        return publish_detection(
+        detection = detection_service.process_plate(
+            plate=plate,
+            confidence=91.2,
+            source="simulator",
+        )
+
+        return jsonify(
             {
-                "last_plate": plate or "UNKNOWN",
-                "owner": "Unknown",
-                "confidence": 91.2,
-                "authorized": False,
-                "vehicle": "Unknown vehicle",
-                "source": "simulator",
-                "gate_action": "Denied",
+                "success": True,
+                "detection": detection,
             }
         )
 

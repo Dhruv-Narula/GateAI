@@ -3,21 +3,27 @@ from pathlib import Path
 from flask import Flask
 from flask_socketio import SocketIO
 
-from history.api import create_history_blueprint
-from history.store import HistoryStore
-from vehicles.api import create_vehicle_blueprint
-from vehicles.store import VehicleStore
 from camera.manager import CameraManager
+
+from detection.service import DetectionService
+
+from history.api import create_history_blueprint
+from history.service import HistoryService
+from history.store import HistoryStore
+
+from vehicles.api import create_vehicle_blueprint
+from vehicles.service import VehicleService
+from vehicles.store import VehicleStore
+
 from dashboard.api.status import create_status_blueprint
-from dashboard.api.testing import create_testing_blueprint
 from dashboard.models.system_state import SystemState
 from dashboard.routes.dashboard import dashboard_bp
 from dashboard.routes.video import create_video_blueprint
+
 from services.socket_events import (
     register_socket_events,
     start_status_broadcaster,
 )
-
 
 BASE_DIR = Path(__file__).resolve().parent
 
@@ -50,6 +56,22 @@ def create_app():
         / "gateai_history.db"
     )
 
+    vehicle_service = VehicleService(
+        vehicle_store
+    )
+
+    history_service = HistoryService(
+        history_store
+    )
+
+    detection_service = DetectionService(
+        vehicle_service,
+        history_service,
+        system_state,
+        camera,
+        socketio,
+    )
+
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(create_video_blueprint(camera))
     app.register_blueprint(
@@ -57,17 +79,14 @@ def create_app():
     )
     app.register_blueprint(
         create_vehicle_blueprint(
-            vehicle_store,
-            history_store,
-            system_state,
-            camera,
-            socketio,
+            vehicle_service,
+            detection_service,
         )
     )
 
     app.register_blueprint(
         create_history_blueprint(
-            history_store
+            history_service
         )
     )
 

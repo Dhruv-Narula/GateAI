@@ -10,14 +10,21 @@ function escapeHtml(value) {
 async function loadVehicles() {
     try {
         const response = await fetch("/api/vehicles");
+
+        if (!response.ok) {
+            throw new Error(`HTTP ${response.status}`);
+        }
+
         const data = await response.json();
 
         renderVehicles(data.vehicles || []);
     } catch (error) {
-        console.error(error);
+        console.error("Unable to load vehicles:", error);
+
         vehicleGrid.innerHTML = `
             <div class="empty-state">
                 <h3>Unable to load vehicles</h3>
+                <p>GateAI could not retrieve the vehicle database.</p>
             </div>
         `;
     }
@@ -32,6 +39,7 @@ function renderVehicles(vehicles) {
                 <p>Add your first vehicle above.</p>
             </div>
         `;
+
         return;
     }
 
@@ -48,7 +56,11 @@ function renderVehicles(vehicles) {
                         ? "vehicle-badge authorized"
                         : "vehicle-badge blocked"
                 }">
-                    ${vehicle.authorized ? "Authorized" : "Blocked"}
+                    ${
+                        vehicle.authorized
+                            ? "Authorized"
+                            : "Blocked"
+                    }
                 </span>
             </div>
 
@@ -59,14 +71,18 @@ function renderVehicles(vehicles) {
             <div class="vehicle-actions">
                 <button
                     class="primary-button"
-                    onclick="simulateVehicle('${encodeURIComponent(vehicle.plate)}')"
+                    onclick="simulateVehicle(
+                        '${encodeURIComponent(vehicle.plate)}'
+                    )"
                 >
                     Simulate
                 </button>
 
                 <button
                     class="danger-button"
-                    onclick="deleteVehicle('${encodeURIComponent(vehicle.plate)}')"
+                    onclick="deleteVehicle(
+                        '${encodeURIComponent(vehicle.plate)}'
+                    )"
                 >
                     Delete
                 </button>
@@ -78,119 +94,316 @@ function renderVehicles(vehicles) {
 async function simulateVehicle(encodedPlate) {
     const plate = decodeURIComponent(encodedPlate);
 
-    const response = await fetch(
-        `/api/simulator/${encodeURIComponent(plate)}`,
-        { method: "POST" },
-    );
+    try {
+        const response = await fetch(
+            `/api/simulator/${encodeURIComponent(plate)}`,
+            {
+                method: "POST",
+            },
+        );
 
-    if (!response.ok) {
+        const data = await response.json();
+
+        if (!response.ok) {
+            GateAIUI.showToast(
+                "Simulation failed",
+                data.error ||
+                    "The detection could not be created.",
+            );
+
+            return;
+        }
+
+        const detection = data.detection || {};
+
+        const authorized =
+            detection.authorized === true ||
+            detection.authorized === 1 ||
+            detection.authorized === "true";
+
+        const detectedPlate =
+            detection.plate ||
+            detection.last_plate ||
+            plate;
+
+        const owner =
+            detection.owner ||
+            "Unknown";
+
+        const confidence =
+            Number(
+                detection.confidence || 0
+            ).toFixed(1);
+
+        if (authorized) {
+            GateAIUI.showToast(
+                `${owner} authorized`,
+                `${detectedPlate} • ${confidence}% confidence`,
+            );
+        } else {
+            GateAIUI.showToast(
+                "Unauthorized vehicle",
+                `${detectedPlate} • Access denied`,
+            );
+        }
+    } catch (error) {
+        console.error(
+            "Vehicle simulation failed:",
+            error,
+        );
+
         GateAIUI.showToast(
             "Simulation failed",
-            "The detection could not be created.",
+            "GateAI could not process the detection.",
         );
-        return;
     }
-
-    GateAIUI.showToast(
-        "Detection simulated",
-        `${plate} was sent to the dashboard.`,
-    );
 }
 
 async function deleteVehicle(encodedPlate) {
     const plate = decodeURIComponent(encodedPlate);
 
-    if (!window.confirm(`Delete ${plate}?`)) {
+    const confirmed = window.confirm(
+        `Delete ${plate}?`
+    );
+
+    if (!confirmed) {
         return;
     }
 
-    const response = await fetch(
-        `/api/vehicles/${encodeURIComponent(plate)}`,
-        { method: "DELETE" },
-    );
+    try {
+        const response = await fetch(
+            `/api/vehicles/${encodeURIComponent(plate)}`,
+            {
+                method: "DELETE",
+            },
+        );
 
-    if (!response.ok) {
+        const data = await response.json();
+
+        if (!response.ok) {
+            GateAIUI.showToast(
+                "Delete failed",
+                data.error ||
+                    "The vehicle could not be removed.",
+            );
+
+            return;
+        }
+
+        GateAIUI.showToast(
+            "Vehicle deleted",
+            `${plate} was removed from GateAI.`,
+        );
+
+        await loadVehicles();
+    } catch (error) {
+        console.error(
+            "Vehicle delete failed:",
+            error,
+        );
+
         GateAIUI.showToast(
             "Delete failed",
-            "The vehicle could not be removed.",
+            "GateAI could not remove the vehicle.",
         );
-        return;
     }
-
-    await loadVehicles();
 }
 
-vehicleForm.addEventListener("submit", async (event) => {
-    event.preventDefault();
+vehicleForm.addEventListener(
+    "submit",
+    async (event) => {
+        event.preventDefault();
 
-    const payload = {
-        plate: GateAIUI.byId("vehicle-plate").value,
-        owner: GateAIUI.byId("vehicle-owner").value,
-        vehicle: GateAIUI.byId("vehicle-name").value,
-        authorized: GateAIUI.byId("vehicle-authorized").checked,
-    };
+        const payload = {
+            plate:
+                GateAIUI.byId(
+                    "vehicle-plate"
+                ).value,
 
-    const response = await fetch("/api/vehicles", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify(payload),
-    });
+            owner:
+                GateAIUI.byId(
+                    "vehicle-owner"
+                ).value,
 
-    const data = await response.json();
+            vehicle:
+                GateAIUI.byId(
+                    "vehicle-name"
+                ).value,
 
-    if (!response.ok) {
-        GateAIUI.showToast(
-            "Vehicle not added",
-            data.error || "Something went wrong.",
+            authorized:
+                GateAIUI.byId(
+                    "vehicle-authorized"
+                ).checked,
+        };
+
+        try {
+            const response = await fetch(
+                "/api/vehicles",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json",
+                    },
+
+                    body:
+                        JSON.stringify(payload),
+                },
+            );
+
+            const data =
+                await response.json();
+
+            if (!response.ok) {
+                GateAIUI.showToast(
+                    "Vehicle not added",
+                    data.error ||
+                        "Something went wrong.",
+                );
+
+                return;
+            }
+
+            vehicleForm.reset();
+
+            GateAIUI.byId(
+                "vehicle-authorized"
+            ).checked = true;
+
+            vehicleForm.classList.add(
+                "hidden"
+            );
+
+            GateAIUI.showToast(
+                "Vehicle added",
+                `${data.vehicle.plate} is now in GateAI.`,
+            );
+
+            await loadVehicles();
+        } catch (error) {
+            console.error(
+                "Vehicle add failed:",
+                error,
+            );
+
+            GateAIUI.showToast(
+                "Vehicle not added",
+                "GateAI could not save the vehicle.",
+            );
+        }
+    },
+);
+
+GateAIUI.byId(
+    "show-add-vehicle"
+).addEventListener(
+    "click",
+    () => {
+        vehicleForm.classList.remove(
+            "hidden"
         );
-        return;
-    }
 
-    vehicleForm.reset();
-    vehicleForm.classList.add("hidden");
+        GateAIUI.byId(
+            "vehicle-plate"
+        ).focus();
+    },
+);
 
-    GateAIUI.showToast(
-        "Vehicle added",
-        `${data.vehicle.plate} is now in GateAI.`,
-    );
-
-    await loadVehicles();
-});
-
-GateAIUI.byId("show-add-vehicle").addEventListener("click", () => {
-    vehicleForm.classList.remove("hidden");
-    GateAIUI.byId("vehicle-plate").focus();
-});
-
-GateAIUI.byId("cancel-add-vehicle").addEventListener("click", () => {
-    vehicleForm.classList.add("hidden");
-});
-
-GateAIUI.byId("simulate-unknown").addEventListener("click", async () => {
-    const input = GateAIUI.byId("unknown-plate");
-    const plate = input.value.trim() || "UNKNOWN";
-
-    const response = await fetch("/api/simulator/unknown", {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/json",
-        },
-        body: JSON.stringify({ plate }),
-    });
-
-    if (response.ok) {
-        GateAIUI.showToast(
-            "Unknown vehicle simulated",
-            `${plate.toUpperCase()} was marked unauthorized.`,
+GateAIUI.byId(
+    "cancel-add-vehicle"
+).addEventListener(
+    "click",
+    () => {
+        vehicleForm.classList.add(
+            "hidden"
         );
+    },
+);
 
-        input.value = "";
-    }
-});
+GateAIUI.byId(
+    "simulate-unknown"
+).addEventListener(
+    "click",
+    async () => {
+        const input =
+            GateAIUI.byId(
+                "unknown-plate"
+            );
+
+        const plate =
+            input.value.trim() ||
+            "UNKNOWN";
+
+        try {
+            const response = await fetch(
+                "/api/simulator/unknown",
+                {
+                    method: "POST",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json",
+                    },
+
+                    body: JSON.stringify({
+                        plate,
+                    }),
+                },
+            );
+
+            const data =
+                await response.json();
+
+            if (!response.ok) {
+                GateAIUI.showToast(
+                    "Simulation failed",
+                    data.error ||
+                        "The detection could not be created.",
+                );
+
+                return;
+            }
+
+            const detection =
+                data.detection || {};
+
+            const detectedPlate =
+                detection.plate ||
+                detection.last_plate ||
+                plate.toUpperCase();
+
+            const confidence =
+                Number(
+                    detection.confidence ||
+                    0
+                ).toFixed(1);
+
+            GateAIUI.showToast(
+                "Unauthorized vehicle",
+                `${detectedPlate} • ${confidence}% confidence • Access denied`,
+            );
+
+            input.value = "";
+        } catch (error) {
+            console.error(
+                "Unknown simulation failed:",
+                error,
+            );
+
+            GateAIUI.showToast(
+                "Simulation failed",
+                "GateAI could not process the detection.",
+            );
+        }
+    },
+);
 
 GateAIUI.updateClock();
-window.setInterval(GateAIUI.updateClock, 1000);
+
+window.setInterval(
+    GateAIUI.updateClock,
+    1000,
+);
 
 loadVehicles();

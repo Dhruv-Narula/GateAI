@@ -6,8 +6,11 @@ from flask_socketio import SocketIO
 from camera.manager import CameraManager
 
 from detection.api import create_detection_blueprint
+from detection.pipeline import DetectionPipeline
+from detection.recognizer import PlateRecognizer
 from detection.service import DetectionService
 from detection.simulator import DetectionSimulator
+from detection.worker import DetectionWorker
 
 from history.api import create_history_blueprint
 from history.service import HistoryService
@@ -79,6 +82,22 @@ def create_app():
         detection_service,
     )
 
+    recognizer = PlateRecognizer()
+
+    detection_pipeline = DetectionPipeline(
+        recognizer,
+        detection_service,
+    )
+
+    detection_worker = DetectionWorker(
+        camera,
+        detection_pipeline,
+        system_state,
+        scan_interval=2.0,
+        minimum_confidence=80.0,
+        duplicate_cooldown=15.0,
+    )
+
     app.register_blueprint(dashboard_bp)
     app.register_blueprint(create_video_blueprint(camera))
     app.register_blueprint(
@@ -109,14 +128,26 @@ def create_app():
         camera,
     )
 
-    return app, socketio, system_state, camera
+    return (app,
+            socketio,
+            system_state,
+            camera,
+            detection_worker,
+            )
 
 
-app, socketio, system_state, camera = create_app()
+(
+    app,
+    socketio,
+    system_state,
+    camera,
+    detection_worker,
+)  = create_app()
 
 
 if __name__ == "__main__":
     camera.start()
+    detection_worker.start()
 
     start_status_broadcaster(
         socketio,

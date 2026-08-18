@@ -13,6 +13,7 @@ class SystemState:
     authorized: bool = False
 
     camera_online: bool = False
+    alpr_running: bool = False
     relay_online: bool = False
     tailscale_online: bool = False
 

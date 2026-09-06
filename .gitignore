@@ -38,6 +38,9 @@ data/vehicles.json
 images/debug_*.jpg
 dashboard/static/images/debug_*.jpg
 
+# Camera/runtime images
+images/
+
 # Editor / backup files
 *~
 #*#

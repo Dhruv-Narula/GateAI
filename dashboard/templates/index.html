@@ -70,21 +70,41 @@ Monitor your gate, camera, and vehicle activity.
                 <p>Primary gate entrance</p>
             </div>
 
-            <div class="live-badge">
-                <span></span>
-                Live
+            <div
+                class="live-badge"
+                id="camera-live-badge"
+            >
+                <span class="live-badge-dot"></span>
+                <span id="camera-live-text">Live</span>
             </div>
         </div>
 
         <div class="camera-frame">
             <img
-                src="{{ url_for('video.video_feed') }}"
+                id="home-camera-feed"
                 alt="Gate camera livestream"
             >
 
+            <div
+                class="camera-offline"
+                id="home-camera-offline"
+                style="display: none;"
+            >
+                <h3>Camera Offline</h3>
+                <p>
+                    Waiting for the Reolink camera
+                    connection.
+                </p>
+            </div>
+
             <div class="camera-overlay">
-                <span id="camera-resolution">1280 × 720</span>
-                <span id="camera-fps">0 FPS</span>
+                <span id="camera-resolution">
+                    1280 × 720
+                </span>
+
+                <span id="camera-fps">
+                    0 FPS
+                </span>
             </div>
         </div>
     </article>
@@ -116,11 +136,19 @@ Monitor your gate, camera, and vehicle activity.
             </div>
 
             <div class="button-row">
-                <button class="secondary-button" disabled>
-                    Open
+                <button
+                    id="open-gate-button"
+                    class="primary-button"
+                    type="button"
+                >
+                    Open Gate
                 </button>
 
-                <button class="secondary-button" disabled>
+                <button
+                    class="secondary-button"
+                    type="button"
+                    disabled
+                >
                     Close
                 </button>
             </div>
@@ -250,6 +278,6 @@ Monitor your gate, camera, and vehicle activity.
 ></script>
 
 <script
-    src="{{ url_for('static', filename='js/dashboard.js') }}?v=3"
+    src="{{ url_for('static', filename='js/dashboard.js') }}?v=5"
 ></script>
 {% endblock %}

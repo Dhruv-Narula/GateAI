@@ -9,37 +9,40 @@ def register_socket_events(
     socketio: SocketIO,
     system_state: SystemState,
     camera: CameraManager,
+    gate_controller,
 ) -> None:
     @socketio.on("connect")
     def handle_connect():
-        print("Dashboard client connected")
         emit(
             "status_update",
-            build_status(system_state, camera),
+            build_status(system_state, camera, gate_controller),
         )
+        pass
 
     @socketio.on("disconnect")
     def handle_disconnect():
-        print("Dashboard client disconnected")
+        pass
 
     @socketio.on("request_status")
     def handle_status_request():
         emit(
             "status_update",
-            build_status(system_state, camera),
+            build_status(system_state, camera, gate_controller),
         )
+        pass
 
 
 def start_status_broadcaster(
     socketio: SocketIO,
     system_state: SystemState,
     camera: CameraManager,
+    gate_controller,
 ) -> None:
     def broadcast_loop():
         while True:
             socketio.emit(
                 "status_update",
-                build_status(system_state, camera),
+                build_status(system_state, camera, gate_controller),
             )
             socketio.sleep(2)
 

@@ -7,13 +7,16 @@ const searchInput =
 const filterInput =
     GateAIUI.byId("history-filter");
 
+
 function escapeHtml(value) {
     const element =
         document.createElement("div");
 
     element.textContent = String(value ?? "");
+
     return element.innerHTML;
 }
+
 
 function formatTimestamp(timestamp) {
     const date = new Date(timestamp);
@@ -32,6 +35,7 @@ function formatTimestamp(timestamp) {
     });
 }
 
+
 function renderHistory(records) {
     if (!records.length) {
         historyBody.innerHTML = `
@@ -47,15 +51,42 @@ function renderHistory(records) {
 
     historyBody.innerHTML = records
         .map((record) => {
+            const isSchedule =
+                record.event_type === "schedule";
+
             const statusClass =
                 record.authorized
                     ? "status-authorized"
                     : "status-unauthorized";
 
-            const statusText =
-                record.authorized
-                    ? "Authorized"
-                    : "Unauthorized";
+            const statusText = isSchedule
+                ? record.gate_action
+                : (
+                    record.authorized
+                        ? "Authorized"
+                        : "Unauthorized"
+                );
+
+            const plateCell = isSchedule
+                ? "—"
+                : escapeHtml(record.plate);
+
+            const ownerCell =
+                escapeHtml(record.owner);
+
+            const vehicleCell = isSchedule
+                ? "Scheduled gate action"
+                : escapeHtml(record.vehicle);
+
+            const confidenceCell = isSchedule
+                ? "—"
+                : `${Number(
+                    record.confidence || 0
+                ).toFixed(1)}%`;
+
+            const renderedStatusClass = isSchedule
+                ? "status-neutral"
+                : statusClass;
 
             return `
                 <tr>
@@ -69,27 +100,25 @@ function renderHistory(records) {
 
                     <td>
                         <strong>
-                            ${escapeHtml(record.plate)}
+                            ${plateCell}
                         </strong>
                     </td>
 
                     <td>
-                        ${escapeHtml(record.owner)}
+                        ${ownerCell}
                     </td>
 
                     <td>
-                        ${escapeHtml(record.vehicle)}
+                        ${vehicleCell}
                     </td>
 
                     <td>
-                        ${Number(
-                            record.confidence || 0
-                        ).toFixed(1)}%
+                        ${confidenceCell}
                     </td>
 
                     <td>
-                        <strong class="${statusClass}">
-                            ${statusText}
+                        <strong class="${renderedStatusClass}">
+                            ${escapeHtml(statusText)}
                         </strong>
                     </td>
 
@@ -108,12 +137,18 @@ function renderHistory(records) {
         .join("");
 }
 
+
 async function loadHistory() {
-    const parameters = new URLSearchParams({
-        authorization: filterInput.value,
-        plate: searchInput.value.trim(),
-        limit: "200",
-    });
+    const parameters =
+        new URLSearchParams({
+            authorization:
+                filterInput.value,
+
+            plate:
+                searchInput.value.trim(),
+
+            limit: "200",
+        });
 
     try {
         const response = await fetch(
@@ -126,8 +161,13 @@ async function loadHistory() {
             );
         }
 
-        const data = await response.json();
-        renderHistory(data.detections || []);
+        const data =
+            await response.json();
+
+        renderHistory(
+            data.detections || []
+        );
+
     } catch (error) {
         console.error(
             "History loading failed:",
@@ -144,24 +184,30 @@ async function loadHistory() {
     }
 }
 
+
 let searchTimer = null;
 
 searchInput.addEventListener(
     "input",
     () => {
-        window.clearTimeout(searchTimer);
-
-        searchTimer = window.setTimeout(
-            loadHistory,
-            300,
+        window.clearTimeout(
+            searchTimer
         );
+
+        searchTimer =
+            window.setTimeout(
+                loadHistory,
+                300,
+            );
     },
 );
+
 
 filterInput.addEventListener(
     "change",
     loadHistory,
 );
+
 
 GateAIUI.byId(
     "refresh-history"
@@ -170,30 +216,36 @@ GateAIUI.byId(
     loadHistory,
 );
 
+
 GateAIUI.byId(
     "clear-history"
 ).addEventListener(
     "click",
     async () => {
-        const confirmed = window.confirm(
-            "Delete all detection history?"
-        );
+        const confirmed =
+            window.confirm(
+                "Delete all detection history?"
+            );
 
         if (!confirmed) {
             return;
         }
 
-        const response = await fetch(
-            "/api/history",
-            {
-                method: "DELETE",
-            },
-        );
+        const response =
+            await fetch(
+                "/api/history",
+                {
+                    method: "DELETE",
+                    headers: {
+                        "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content,
+                    },
+                },
+            );
 
         if (response.ok) {
             GateAIUI.showToast(
                 "History cleared",
-                "All detection records were deleted.",
+                "All history records were deleted.",
             );
 
             await loadHistory();
@@ -201,12 +253,19 @@ GateAIUI.byId(
     },
 );
 
-GateAISocket.socket.on(
-    "history_update",
-    () => {
-        loadHistory();
-    },
-);
+
+if (
+    typeof GateAISocket !==
+    "undefined"
+) {
+    GateAISocket.socket.on(
+        "history_update",
+        () => {
+            loadHistory();
+        },
+    );
+}
+
 
 GateAIUI.updateClock();
 

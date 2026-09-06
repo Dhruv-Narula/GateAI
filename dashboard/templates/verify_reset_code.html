@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>Verify Code · GateAI</title>
+
+    <link
+        rel="stylesheet"
+        href="/static/css/style.css"
+    >
+</head>
+
+<body>
+
+    <main class="login-page">
+
+        <div class="login-card">
+
+            <div class="login-brand">
+                <div class="brand-icon">G</div>
+
+                <div>
+                    <div class="brand-name">
+                        GateAI
+                    </div>
+
+                    <div class="brand-subtitle">
+                        Password Recovery
+                    </div>
+                </div>
+            </div>
+
+            <h1>Enter reset code</h1>
+
+            <p>
+                Enter the 6-digit code sent to:
+                <strong>{{ email }}</strong>
+            </p>
+
+            {% if error %}
+                <div class="login-error">
+                    {{ error }}
+                </div>
+            {% endif %}
+
+            <form method="POST">
+
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}"
+                >
+
+                <label for="code">
+                    Reset code
+                </label>
+
+                <input
+                    id="code"
+                    name="code"
+                    type="text"
+                    inputmode="numeric"
+                    autocomplete="one-time-code"
+                    maxlength="6"
+                    required
+                >
+
+                <button
+                    type="submit"
+                    class="primary-button"
+                >
+                    Verify Code
+                </button>
+
+                <form
+                    method="POST"
+                    action="{{ url_for('auth.resend_reset_code') }}"
+                >
+                    <input
+                        type="hidden"
+                        name="csrf_token"
+                        value="{{ csrf_token() }}"
+                    >
+
+                    <button
+                        type="submit"
+                        class="forgot-password-link"
+                    >
+                        Resend code
+                   </button>
+                </form>
+
+            </form>
+
+        </div>
+
+    </main>
+
+</body>
+</html>

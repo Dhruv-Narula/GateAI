@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1"
+    >
+
+    <title>No Family · GateAI</title>
+
+    <link
+        rel="stylesheet"
+        href="/static/css/style.css"
+    >
+</head>
+
+<body>
+
+<main class="login-page">
+
+    <div class="login-card">
+
+        <div class="login-brand">
+            <div class="brand-icon">G</div>
+
+            <div>
+                <div class="brand-name">
+                    GateAI
+                </div>
+
+                <div class="brand-subtitle">
+                    Access Control
+                </div>
+            </div>
+        </div>
+
+        <h1>You’re not in a family yet</h1>
+
+        <p>
+            Join a GateAI family using an invite link
+            to access its gate and dashboard.
+        </p>
+
+        <a
+            href="{{ url_for('auth.join_family') }}"
+            class="primary-button"
+        >
+            Join a Family
+        </a>
+
+        <form
+            method="POST"
+            action="{{ url_for('auth.logout') }}"
+            style="margin-top: 18px;"
+        >
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <button
+                type="submit"
+                class="forgot-password-link"
+            >
+                Sign out
+            </button>
+        </form>
+
+    </div>
+
+</main>
+
+</body>
+</html>

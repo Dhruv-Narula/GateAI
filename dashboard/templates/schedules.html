@@ -1,30 +1,157 @@
 {% extends "base.html" %}
 
-{% block title %}Schedules · GateAI{% endblock %}
-{% block page_title %}Schedules{% endblock %}
-{% block page_subtitle %}Automate gate opening and closing times.{% endblock %}
+{% block title %}
+Schedules · GateAI
+{% endblock %}
+
+{% block page_title %}
+Schedules
+{% endblock %}
+
+{% block page_subtitle %}
+Automate recurring gate actions.
+{% endblock %}
 
 {% block content %}
 <section class="panel">
     <div class="panel-header">
         <div>
             <h2>Gate Schedules</h2>
-            <p>Scheduled gate actions will appear here.</p>
+            <p>
+                Create weekly gate automation rules.
+            </p>
         </div>
 
-        <button class="primary-button">
+        <button
+            id="show-schedule-form"
+            class="primary-button"
+        >
             Add Schedule
         </button>
     </div>
 
-    <div class="empty-state">
-        <div class="empty-icon">◷</div>
-        <h3>No schedules configured</h3>
-        <p>Create your first automated gate schedule.</p>
+    <form
+        id="schedule-form"
+        class="schedule-form hidden"
+    >
+        <label>
+            Name
+            <input
+                id="schedule-name"
+                placeholder="Sunday Morning"
+                required
+            >
+        </label>
+
+        <label>
+            Day
+            <select id="schedule-day">
+                <option value="monday">
+                    Monday
+                </option>
+                <option value="tuesday">
+                    Tuesday
+                </option>
+                <option value="wednesday">
+                    Wednesday
+                </option>
+                <option value="thursday">
+                    Thursday
+                </option>
+                <option value="friday">
+                    Friday
+                </option>
+                <option value="saturday">
+                    Saturday
+                </option>
+                <option value="sunday">
+                    Sunday
+                </option>
+            </select>
+        </label>
+
+        <label>
+            Time
+            <input
+                id="schedule-time"
+                type="time"
+	        step="60"
+                required
+            >
+        </label>
+
+        <label>
+            Action
+            <select id="schedule-action">
+                <option value="open">
+                    Open Gate
+                </option>
+
+                <option value="close">
+                    Close Gate
+                </option>
+            </select>
+        </label>
+
+        <div class="schedule-form-actions">
+            <button
+                type="submit"
+                class="primary-button"
+            >
+                Save
+            </button>
+
+            <button
+                id="cancel-schedule"
+                type="button"
+                class="secondary-button"
+            >
+                Cancel
+            </button>
+        </div>
+    </form>
+
+    <div id="schedule-list">
+        <div class="empty-state">
+            <div class="empty-icon">◷</div>
+            <h3>Loading schedules</h3>
+        </div>
+    </div>
+</section>
+
+<section
+    class="panel"
+    style="margin-top: 20px;"
+>
+    <div class="panel-header">
+        <div>
+            <h2>Automation Status</h2>
+            <p>
+                Gate actions are currently simulated.
+            </p>
+        </div>
+    </div>
+
+    <div class="detail-list">
+        <div class="detail-row">
+            <span>Scheduler</span>
+            <strong class="status-authorized">
+                Enabled
+            </strong>
+        </div>
+
+        <div class="detail-row">
+            <span>Gate control</span>
+            <strong class="status-neutral">
+                Simulation Mode
+            </strong>
+        </div>
     </div>
 </section>
 {% endblock %}
 
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/page-clock.js') }}"></script>
+<script
+    src="{{ url_for('static', filename='js/schedules.js') }}"
+></script>
 {% endblock %}

@@ -15,12 +15,14 @@ class DetectionService:
         system_state: SystemState,
         camera: CameraManager,
         socketio: SocketIO,
+        gate_controller,
     ):
         self.vehicle_service = vehicle_service
         self.history_service = history_service
         self.system_state = system_state
         self.camera = camera
         self.socketio = socketio
+        self.gate_controller = gate_controller
 
     def process_plate(
         self,
@@ -75,6 +77,7 @@ class DetectionService:
             build_status(
                 self.system_state,
                 self.camera,
+                self.gate_controller,
             ),
         )
 

@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta charset="UTF-8">
     <meta
         name="viewport"
@@ -10,9 +11,111 @@
 
     <link
         rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css') }}"
+        href="{{ url_for('static', filename='css/style.css') }}?v=mobile3"
+    >
+    <link
+        rel="manifest"
+        href="/static/manifest.json"
+    >
+
+    <meta
+        name="theme-color"
+        content="#0b0f17"
+    >
+
+    <meta
+        name="apple-mobile-web-app-capable"
+        content="yes"
+    >
+
+    <meta
+        name="apple-mobile-web-app-status-bar-style"
+        content="black-translucent"
+    >
+
+    <meta
+        name="apple-mobile-web-app-title"
+        content="GateAI"
+    >
+
+    <link
+        rel="apple-touch-icon"
+        href="/static/icons/gateai-192.png"
     >
 </head>
+
+<div
+    id="mobile-more-menu"
+    class="mobile-more-menu"
+>
+    <div class="mobile-more-sheet">
+        <div class="mobile-more-handle"></div>
+
+        <a href="{{ url_for('dashboard.history') }}">
+            History
+        </a>
+
+        <a href="{{ url_for('dashboard.schedules') }}">
+            Schedules
+        </a>
+
+        <a href="{{ url_for('dashboard.settings') }}">
+            Settings
+        </a>
+
+        <form
+            action="{{ url_for('auth.logout') }}"
+            method="POST"
+        >
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <button
+                type="submit"
+                class="mobile-logout-link"
+            >
+                Log Out
+            </button>
+        </form>
+    </div>
+</div>
+
+<script>
+    const moreButton =
+        document.getElementById(
+            "mobile-more-button"
+        );
+
+    const moreMenu =
+        document.getElementById(
+            "mobile-more-menu"
+        );
+
+    if (moreButton && moreMenu) {
+        moreButton.addEventListener(
+            "click",
+            () => {
+                moreMenu.classList.toggle(
+                    "open"
+                );
+            }
+        );
+
+        moreMenu.addEventListener(
+            "click",
+            (event) => {
+                if (event.target === moreMenu) {
+                    moreMenu.classList.remove(
+                        "open"
+                    );
+                }
+            }
+        );
+    }
+</script>
 
 <body>
     <aside class="sidebar">
@@ -75,15 +178,41 @@
             </a>
         </nav>
 
-        <div class="sidebar-footer">
-            <div class="connection-dot"></div>
+        <div class="sidebar-footer user-footer">
+            <div class="user-avatar">
+                {% if current_user.is_authenticated %}
+                    {{ current_user.username[0]|upper }}
+                {% endif %}
+            </div>
 
-            <div>
-                <div class="connection-title">Remote Access</div>
+            <div class="user-footer-info">
+                <div class="connection-title">
+                    {{ current_user.username }}
+                </div>
+
                 <div class="connection-subtitle">
-                    Tailscale connected
+                    {{ current_user.role|title }}
                 </div>
             </div>
+
+            <form
+                action="{{ url_for('auth.logout') }}"
+                method="POST"
+            >
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}"
+                >
+
+                <button
+                    type="submit"
+                    class="logout-button"
+                    title="Log out"
+                >
+                    ↪
+                </button>
+            </form>
         </div>
     </aside>
 
@@ -114,6 +243,41 @@
         <div id="toast-message" class="toast-message"></div>
     </div>
 
+    <nav class="mobile-bottom-nav">
+        <a
+            href="{{ url_for('dashboard.dashboard') }}"
+            class="mobile-nav-item {% if active_page == 'dashboard' %}active{% endif %}"
+        >
+            <span class="mobile-nav-icon">⌂</span>
+            <span>Home</span>
+        </a>
+
+        <a
+            href="{{ url_for('dashboard.cameras') }}"
+            class="mobile-nav-item {% if active_page == 'cameras' %}active{% endif %}"
+        >
+            <span class="mobile-nav-icon">◉</span>
+            <span>Camera</span>
+        </a>
+
+        <a
+            href="{{ url_for('dashboard.vehicles') }}"
+            class="mobile-nav-item {% if active_page == 'vehicles' %}active{% endif %}"
+        >
+            <span class="mobile-nav-icon">◆</span>
+            <span>Vehicles</span>
+        </a>
+
+        <button
+            id="mobile-more-button"
+            class="mobile-nav-item mobile-more-button"
+            type="button"
+        >
+            <span class="mobile-nav-icon">≡</span>
+            <span>More</span>
+        </button>
+    </nav>
+
     <script
         src="{{ url_for('static', filename='js/socket.io.min.js') }}"
     ></script>
@@ -123,5 +287,18 @@
     ></script>
 
     {% block scripts %}{% endblock %}
+
+    <script>
+        if ("serviceWorker" in navigator) {
+            window.addEventListener(
+                "load",
+                () => {
+                    navigator.serviceWorker.register(
+                        "/static/service-worker.js"
+                    );
+                }
+            );
+        }
+    </script>
 </body>
 </html>

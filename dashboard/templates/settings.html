@@ -1,26 +1,373 @@
 {% extends "base.html" %}
 
-{% block title %}Settings · GateAI{% endblock %}
-{% block page_title %}Settings{% endblock %}
-{% block page_subtitle %}Configure GateAI services and simulation tools.{% endblock %}
-
-{% block content %}
-<section class="panel">
-    <div class="panel-header">
-        <div>
-            <h2>System Settings</h2>
-            <p>GateAI configuration will appear here.</p>
-        </div>
-    </div>
-
-    <div class="empty-state">
-        <div class="empty-icon">⚙</div>
-        <h3>Settings coming next</h3>
-        <p>The detection simulator will live on this page.</p>
-    </div>
-</section>
+{% block title %}
+Settings · GateAI
 {% endblock %}
 
+{% block page_title %}
+Settings
+{% endblock %}
+
+{% block page_subtitle %}
+Configure GateAI detection, recording, and camera automation.
+{% endblock %}
+
+{% block content %}
+
+<form id="settings-form">
+
+    <section class="panel">
+
+        <div class="panel-header">
+            <div>
+                <h2>License Plate Recognition</h2>
+                <p>
+                    Configure how GateAI processes
+                    vehicle detections.
+                </p>
+            </div>
+        </div>
+
+        <div class="settings-grid">
+
+            <label class="setting-row">
+                
+                <div class="setting-row">
+                <label for="debug-mode">
+                    Debug Mode
+                </label>
+
+                <input
+                    type="checkbox"
+                    id="debug-mode"
+                >
+            </div>
+
+                <div>
+                    <strong>Detection Attempts</strong>
+                    <p>
+                        Maximum frames checked when
+                        a vehicle arrives.
+                    </p>
+                </div>
+
+                <input
+                    id="detection-attempts"
+                    type="number"
+                    min="1"
+                    max="10"
+                    required
+                >
+            </label>
+
+            <label class="setting-row">
+                <div>
+                    <strong>Retry Delay</strong>
+                    <p>
+                        Seconds between recognition
+                        attempts.
+                    </p>
+                </div>
+
+                <input
+                    id="retry-delay"
+                    type="number"
+                    min="0.1"
+                    max="10"
+                    step="0.1"
+                    required
+                >
+            </label>
+
+            <label class="setting-row">
+                <div>
+                    <strong>Minimum Confidence</strong>
+                    <p>
+                        Lowest OCR confidence accepted
+                        as a valid detection.
+                    </p>
+                </div>
+
+                <input
+                    id="minimum-confidence"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="1"
+                    required
+                >
+            </label>
+
+            <label class="setting-row">
+                <div>
+                    <strong>Success Confidence</strong>
+                    <p>
+                        Confidence that stops additional
+                        recognition attempts.
+                    </p>
+                </div>
+
+                <input
+                    id="success-confidence"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="1"
+                    required
+                >
+            </label>
+
+            <label class="setting-row">
+                <div>
+                    <strong>Duplicate Cooldown</strong>
+                    <p>
+                        Seconds before the same plate
+                        can be logged again.
+                    </p>
+                </div>
+
+                <input
+                    id="duplicate-cooldown"
+                    type="number"
+                    min="0"
+                    max="300"
+                    step="1"
+                    required
+                >
+            </label>
+
+            <label class="setting-row">
+                <div>
+                    <strong>Relay Mode</strong>
+                    <p>
+                        Choose whether GateAI simulates the relay
+                        or uses Raspberry Pi GPIO.
+                    </p>
+                </div>
+
+                <select id="relay-mode">
+                    <option value="simulation">
+                        Simulation
+                    </option>
+
+                    <option value="gpio" disabled>
+                        GPIO
+                    </option>
+                </select>
+            </label>
+       
+            <label class="setting-row">
+                <div>
+                    <strong>GPIO Pin</strong>
+                    <p>
+                        BCM GPIO pin used to control
+                        the relay.
+                    </p>
+                </div>
+
+                <input
+                    id="gpio-pin"
+                    type="number"
+                    min="2"
+                    max="27"
+                    step="1"
+                    required
+                >
+            </label>
+
+            <label class="setting-row">
+                <div>
+                    <strong>Relay Active High</strong>
+                    <p>
+                        Enable if HIGH turns the relay on.
+                    </p>
+                </div>
+
+                <input
+                    id="relay-active-high"
+                    type="checkbox"
+                >
+            </label>
+
+            <label class="setting-row">
+                <div>
+                    <strong>Relay Pulse Seconds</strong>
+                    <p>
+                        How long the relay stays activated
+                        for each gate trigger.
+                    </p>
+                </div>
+
+                <input
+                    id="relay-pulse-seconds"
+                    type="number"
+                    min="0.1"
+                    max="10"
+                    step="0.1"
+                    required
+                >
+            </label>
+
+        </div>
+
+    </section>
+
+
+    <section class="panel">
+
+        <div class="panel-header">
+            <div>
+                <h2>Recording</h2>
+                <p>
+                    Configure vehicle event recordings.
+                </p>
+            </div>
+        </div>
+
+        <div class="settings-grid">
+
+            <label class="setting-row">
+                <div>
+                    <strong>Vehicle Recording</strong>
+                    <p>
+                        Record video when Reolink
+                        detects a vehicle.
+                    </p>
+                </div>
+
+                <input
+                    id="recording-enabled"
+                    type="checkbox"
+                >
+            </label>
+
+            <label class="setting-row">
+                <div>
+                    <strong>Recording Duration</strong>
+                    <p>
+                        Length of each vehicle event
+                        recording in seconds.
+                    </p>
+                </div>
+
+                <input
+                    id="recording-duration"
+                    type="number"
+                    min="5"
+                    max="600"
+                    step="5"
+                    required
+                >
+            </label>
+
+        </div>
+
+    </section>
+
+
+    <section class="panel">
+
+        <div class="panel-header">
+            <div>
+                <h2>Reolink Vehicle Detection</h2>
+                <p>
+                    Configure when the camera wakes GateAI.
+                </p>
+            </div>
+        </div>
+
+        <div class="settings-grid">
+
+            <label class="setting-row">
+                <div>
+                    <strong>Vehicle Trigger</strong>
+                    <p>
+                        Allow Reolink AI vehicle
+                        detection to start ALPR
+                        and recording.
+                    </p>
+                </div>
+
+                <input
+                    id="vehicle-trigger-enabled"
+                    type="checkbox"
+                >
+            </label>
+
+            <label class="setting-row">
+                <div>
+                    <strong>Poll Interval</strong>
+                    <p>
+                        Seconds between Reolink AI
+                        status checks.
+                    </p>
+                </div>
+
+                <input
+                    id="reolink-poll-interval"
+                    type="number"
+                    min="0.5"
+                    max="30"
+                    step="0.5"
+                    required
+                >
+            </label>
+
+        </div>
+
+        <div class="settings-section danger-zone">
+            <h2>Danger Zone</h2>
+
+            <p>
+                Permanently delete your GateAI account.
+            </p>
+
+            <a
+                href="{{ url_for('auth.delete_account') }}"
+                class="danger-button"
+            >
+                Delete Account
+            </a>
+        </div>
+
+    </section>
+
+
+    <section class="settings-save-bar">
+
+        <div>
+            <strong>
+                GateAI Configuration
+            </strong>
+
+            <p id="settings-status">
+                Changes apply immediately.
+            </p>
+        </div>
+
+        <button
+            id="save-settings"
+            class="primary-button"
+            type="submit"
+        >
+            Save Changes
+        </button>
+
+    </section>
+
+</form>
+
+{% endblock %}
+
+
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/page-clock.js') }}"></script>
+
+<script
+    src="{{ url_for('static', filename='js/page-clock.js') }}"
+></script>
+
+<script
+    src="{{ url_for('static', filename='js/settings.js') }}"
+></script>
+
 {% endblock %}

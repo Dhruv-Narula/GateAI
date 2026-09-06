@@ -1,3 +1,4 @@
+import logging
 import threading
 import time
 
@@ -5,6 +6,7 @@ from camera.manager import CameraManager
 from dashboard.models.system_state import SystemState
 from detection.pipeline import DetectionPipeline
 
+logger = logging.getLogger(__name__)
 
 class DetectionWorker:
     def __init__(
@@ -12,21 +14,49 @@ class DetectionWorker:
         camera: CameraManager,
         pipeline: DetectionPipeline,
         system_state: SystemState,
-        scan_interval: float = 2.0,
         minimum_confidence: float = 80.0,
         duplicate_cooldown: float = 15.0,
+        max_attempts: int = 3,
+        retry_delay: float = 1.0,
+        success_confidence: float = 90.0,
+        recording_manager=None,
+        gate_controller=None,
     ):
         self.camera = camera
         self.pipeline = pipeline
         self.system_state = system_state
 
-        self.scan_interval = scan_interval
-        self.minimum_confidence = minimum_confidence
-        self.duplicate_cooldown = duplicate_cooldown
+        self.minimum_confidence = (
+            minimum_confidence
+        )
+
+        self.duplicate_cooldown = (
+            duplicate_cooldown
+        )
+
+        self.max_attempts = max_attempts
+        self.retry_delay = retry_delay
+
+        self.success_confidence = (
+            success_confidence
+        )
 
         self.running = False
         self.thread = None
+
         self.last_seen = {}
+
+        self.processing_lock = (
+            threading.Lock()
+        )
+
+        self.recording_manager = (
+            recording_manager
+        )
+
+        self.gate_controller = (
+            gate_controller
+        )
 
     def start(self) -> None:
         if self.running:
@@ -48,7 +78,9 @@ class DetectionWorker:
 
         self.thread.start()
 
-        print("ALPR detection worker started.")
+        logger.info(
+            "ALPR detection worker started."
+        )
 
     def stop(self) -> None:
         self.running = False
@@ -59,68 +91,213 @@ class DetectionWorker:
             }
         )
 
-        print("ALPR detection worker stopped.")
+        logger.info(
+            "ALPR detection worker stopped."
+        )
 
     def _run(self) -> None:
         while self.running:
-            try:
-                self._process_frame()
+            time.sleep(1.0)
 
-            except Exception as error:
-                print(
-                    "ALPR worker error:",
-                    error,
+    def trigger(self) -> None:
+        if not self.running:
+            logger.debug(
+                "ALPR trigger ignored: "
+                "worker is not running."
+            )
+            return
+
+        if not self.processing_lock.acquire(
+            blocking=False
+        ):
+            logger.debug(
+                "ALPR trigger ignored: "
+                "detection already in progress."
+            )
+            return
+
+        thread = threading.Thread(
+            target=self._trigger_detection,
+            daemon=True,
+            name="alpr-trigger",
+        )
+
+        thread.start()
+
+    def _trigger_detection(
+        self,
+    ) -> None:
+        try:
+            logger.info(
+                "ALPR triggered by vehicle event."
+            )
+
+            for attempt in range(
+                1,
+                self.max_attempts + 1,
+            ):
+                logger.info(
+                    f"ALPR attempt "
+                    f"{attempt}/"
+                    f"{self.max_attempts}"
                 )
 
-            time.sleep(self.scan_interval)
+                result = (
+                    self._process_frame()
+                )
 
-    def _process_frame(self) -> None:
+                if result is not None:
+                    confidence = float(
+                        result.get(
+                            "confidence",
+                            0.0,
+                        )
+                    )
+
+                    if (
+                        confidence
+                        >= self.success_confidence
+                    ):
+                        logger.info(
+                            "ALPR high-confidence "
+                            "plate confirmed."
+                        )
+
+                        return
+
+                if (
+                    attempt
+                    < self.max_attempts
+                ):
+                    time.sleep(
+                        self.retry_delay
+                    )
+
+            logger.info(
+                "ALPR event finished "
+                "without a high-confidence "
+                "plate."
+            )
+
+        except Exception as error:
+            logger.exception(
+                "ALPR trigger error:",
+                error,
+            )
+
+        finally:
+            self.processing_lock.release()
+
+    def _process_frame(self):
         if not self.camera.online:
-            return
+            logger.warning(
+                "ALPR: camera is offline."
+            )
+            return None
 
         frame = self.camera.get_frame()
 
         if frame is None:
-            return
+            logger.warning(
+                "ALPR: no camera frame "
+                "available."
+            )
+            return None
 
         recognition = (
-            self.pipeline.recognize_image(frame)
+            self.pipeline.recognize_image(
+                frame
+            )
         )
 
         if recognition is None:
-            return
+            logger.info(
+                "ALPR: no plate detected."
+            )
+            return None
 
         plate = recognition["plate"]
-        confidence = recognition["confidence"]
 
-        if confidence < self.minimum_confidence:
-            print(
+        confidence = float(
+            recognition["confidence"]
+        )
+
+        if (
+            confidence
+            < self.minimum_confidence
+        ):
+            logger.info(
                 f"ALPR ignored {plate}: "
                 f"{confidence:.1f}% confidence"
             )
-            return
 
-        if self._is_duplicate(plate):
-            return
+            return {
+                "plate": plate,
+                "confidence": confidence,
+            }
 
-        print(
-            f"ALPR detected: {plate} "
+        if self._is_duplicate(
+            plate
+        ):
+            logger.debug(
+                "ALPR duplicate ignored: "
+                f"{plate}"
+            )
+
+            return {
+                "plate": plate,
+                "confidence": confidence,
+            }
+
+        logger.info(
+            f"ALPR detected: "
+            f"{plate} "
             f"({confidence:.1f}%)"
         )
-
-        self.pipeline.process_recognition(
-            recognition,
-            source="camera",
+        result = (
+            self.pipeline.process_recognition(
+                recognition,
+                source="camera",
+            )
         )
 
-        self.last_seen[plate] = time.time()
+        saved_detection = result["detection"]
+
+        authorized = bool(
+            saved_detection["authorized"]
+        )
+
+        if self.recording_manager is not None:
+            self.recording_manager.set_vehicle_result(
+                plate=plate,
+                authorized=authorized,
+            )
+
+        if (
+            authorized
+            and self.gate_controller is not None
+        ):
+            self.gate_controller.trigger_open(
+                source=f"plate:{plate}"
+            )
+
+        self.last_seen[plate] = (
+            time.time()
+        )
+
+        return {
+            "plate": plate,
+            "confidence": confidence,
+        }
 
     def _is_duplicate(
         self,
         plate: str,
     ) -> bool:
-        previous_time = self.last_seen.get(
-            plate
+        previous_time = (
+            self.last_seen.get(
+                plate
+            )
         )
 
         if previous_time is None:

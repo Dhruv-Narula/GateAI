@@ -23,3 +23,23 @@ data/*.db-wal
 
 # macOS
 .DS_Store
+.env
+recordings/
+
+# Secrets / user data
+.env
+data/users.json
+data/password_resets.json
+data/settings.json
+data/schedules.json
+data/vehicles.json
+
+# Debug images
+images/debug_*.jpg
+dashboard/static/images/debug_*.jpg
+
+# Editor / backup files
+*~
+#*#
+*.save
+*.save.*

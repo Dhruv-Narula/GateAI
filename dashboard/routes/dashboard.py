@@ -13,6 +13,12 @@ def dashboard():
 def cameras():
     return render_template("cameras.html", active_page="cameras")
 
+@dashboard_bp.get("/recordings")
+def recordings():
+    return render_template(
+        "recordings.html",
+        active_page="cameras",
+    )
 
 @dashboard_bp.get("/vehicles")
 def vehicles():

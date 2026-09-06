@@ -17,24 +17,123 @@ function updateServices(data) {
         "Not running",
     );
 
-    const relayOnline =
-        data.relay_connected === true ||
-        data.relay_online === true;
+    const relayMode =
+        data.relay_mode || "simulation";
 
-    GateAIUI.setService(
-        "relay-service-dot",
-        "relay-service-text",
-        relayOnline,
-        "Connected",
-        "Simulation",
-    );
+    const relayStatus =
+        data.relay_status || "unknown";
+
+    if (relayMode === "simulation") {
+        GateAIUI.setService(
+            "relay-service-dot",
+            "relay-service-text",
+            false,
+            "Connected",
+            "Simulation",
+        );
+
+    } else if (relayStatus === "ready") {
+        GateAIUI.setService(
+            "relay-service-dot",
+            "relay-service-text",
+            true,
+            "Ready",
+            "Offline",
+        );
+
+    } else if (
+        relayStatus === "not_initialized"
+    ) {
+        GateAIUI.setService(
+            "relay-service-dot",
+            "relay-service-text",
+            false,
+            "Ready",
+            "Not initialized",
+        );
+
+    } else {
+        GateAIUI.setService(
+            "relay-service-dot",
+            "relay-service-text",
+            false,
+            "Ready",
+            "Unavailable",
+        );
+    }
 }
 
 function updateCamera(data) {
-    const fps = Number(data.camera_fps || 0);
+    const fps =
+        Number(data.camera_fps || 0);
 
-    GateAIUI.byId("camera-fps").textContent =
-        `${fps.toFixed(1)} FPS`;
+    const feed =
+        document.getElementById(
+            "home-camera-feed"
+        );
+
+    const offline =
+        document.getElementById(
+            "home-camera-offline"
+        );
+
+    const fpsText =
+        document.getElementById(
+            "camera-fps"
+        );
+
+    const liveText =
+        document.getElementById(
+            "camera-live-text"
+        );
+
+    const cameraOnline =
+        data.camera_online === true;
+
+    if (fpsText) {
+        fpsText.textContent =
+            `${fps.toFixed(1)} FPS`;
+    }
+
+    if (cameraOnline) {
+        if (feed) {
+            feed.style.display = "block";
+
+            if (
+                feed.dataset.connected
+                !== "true"
+            ) {
+                feed.src =
+                    "/video_feed?t="
+                    + Date.now();
+
+                feed.dataset.connected =
+                    "true";
+            }
+        }
+
+        if (offline) {
+            offline.style.display = "none";
+        }
+
+        if (liveText) {
+            liveText.textContent = "Live";
+        }
+
+    } else {
+        if (feed) {
+            feed.style.display = "none";
+            feed.dataset.connected = "false";
+        }
+
+        if (offline) {
+            offline.style.display = "flex";
+        }
+
+        if (liveText) {
+            liveText.textContent = "Offline";
+        }
+    }
 }
 
 function updateGate(data) {
@@ -151,3 +250,79 @@ GateAIUI.updateClock();
 window.setInterval(GateAIUI.updateClock, 1000);
 
 GateAIActivity.renderActivity();
+
+const openGateButton =
+    document.getElementById(
+        "open-gate-button"
+    );
+
+if (openGateButton) {
+    openGateButton.addEventListener(
+        "click",
+        async () => {
+            const originalText =
+                openGateButton.textContent;
+
+            openGateButton.disabled = true;
+            openGateButton.textContent =
+                "Opening...";
+
+            try {
+                const response =
+                    await fetch(
+                        "/api/gate/open",
+                        {
+                            method: "POST",
+                            headers: {
+                                "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content,
+                            },
+                        }
+                    );
+
+                const data =
+                    await response.json();
+
+                if (!response.ok) {
+                    throw new Error(
+                        data.message ||
+                        "Gate command failed."
+                    );
+                }
+
+                openGateButton.textContent =
+                    "Command Sent";
+
+                setTimeout(
+                    () => {
+                        openGateButton.textContent =
+                            originalText;
+
+                        openGateButton.disabled =
+                            false;
+                    },
+                    1500
+                );
+
+            } catch (error) {
+                console.error(
+                    "Gate open error:",
+                    error
+                );
+
+                openGateButton.textContent =
+                    "Failed";
+
+                setTimeout(
+                    () => {
+                        openGateButton.textContent =
+                            originalText;
+
+                        openGateButton.disabled =
+                            false;
+                    },
+                    1500
+                );
+            }
+        }
+    );
+}

@@ -2,36 +2,225 @@
 
 {% block title %}Cameras · GateAI{% endblock %}
 {% block page_title %}Cameras{% endblock %}
-{% block page_subtitle %}View and monitor connected camera feeds.{% endblock %}
+{% block page_subtitle %}Monitor GateAI cameras and detection services.{% endblock %}
 
 {% block content %}
+
 <section class="panel camera-panel">
+
     <div class="panel-header">
+
         <div>
             <h2>Primary Gate Camera</h2>
-            <p>Current webcam connected to gatepi</p>
+            <p>Reolink 811WA · Gate Camera</p>
         </div>
 
-        <div class="live-badge">
+        <div
+            class="live-badge"
+            id="camera-status-badge"
+        >
             <span></span>
-            Live
+            <span id="camera-status-text">
+                Checking
+            </span>
         </div>
+
     </div>
 
+
     <div class="camera-frame">
+
         <img
+            id="camera-feed"
             src="{{ url_for('video.video_feed') }}"
             alt="Gate camera livestream"
         >
 
+        <div
+            class="camera-offline"
+            id="camera-offline"
+            style="display: none;"
+        >
+            <h3>Camera Offline</h3>
+            <p>
+                Waiting for the Reolink camera
+                connection.
+            </p>
+        </div>
+
         <div class="camera-overlay">
             <span>1280 × 720</span>
-            <span>Live Feed</span>
+            <span>RTSP Substream</span>
         </div>
+
     </div>
 </section>
+
+<section class="panel recordings-panel">
+    <div class="panel-header">
+        <div>
+            <h2>Recordings</h2>
+            <p>
+                Browse saved vehicle events
+                and recordings.
+            </p>
+        </div>
+
+        <a
+            href="/recordings"
+            class="secondary-button"
+        >
+            Open Recordings
+        </a>
+    </div>
+</section>
+
+<section
+    class="panel"
+    id="camera-debug-panel"
+    style="display: none;"
+>
+    <div class="panel-header">
+        <div>
+            <h2>Debug Controls</h2>
+            <p>
+                Test vehicle detection without
+                requiring the camera.
+            </p>
+
+            <p
+                id="simulation-status"
+                style="margin-top: 8px;"
+            >
+                No simulation run yet.
+            </p>
+        </div>
+
+        <button
+            type="button"
+            class="primary-button"
+            id="simulate-vehicle"
+        >
+            Simulate Vehicle
+        </button>
+    </div>
+</section>
+
+<section class="panel camera-info-panel">
+    <div class="panel-header">
+        <div>
+            <h2>Camera Information</h2>
+            <p>
+                Current camera and detection
+                configuration.
+            </p>
+        </div>
+    </div>
+
+    <div class="camera-info-grid">
+
+        <div class="camera-info-card">
+            <span class="camera-info-label">
+                Camera
+            </span>
+
+            <strong>
+                Reolink 811WA
+            </strong>
+        </div>
+
+
+        <div class="camera-info-card">
+            <span class="camera-info-label">
+                Connection
+            </span>
+
+            <strong id="camera-connection">
+                Checking...
+            </strong>
+        </div>
+
+
+        <div class="camera-info-card">
+            <span class="camera-info-label">
+                Stream
+            </span>
+
+            <strong>
+                RTSP
+            </strong>
+        </div>
+
+
+        <div class="camera-info-card">
+            <span class="camera-info-label">
+                Resolution
+            </span>
+
+            <strong>
+                1280 × 720
+            </strong>
+        </div>
+
+
+        <div class="camera-info-card">
+            <span class="camera-info-label">
+                ALPR
+            </span>
+
+            <strong id="camera-alpr-status">
+                Checking...
+            </strong>
+        </div>
+
+
+        <div class="camera-info-card">
+            <span class="camera-info-label">
+                Vehicle Detection
+            </span>
+
+            <strong>
+                Reolink AI
+            </strong>
+        </div>
+
+
+        <div class="camera-info-card">
+            <span class="camera-info-label">
+                Plate Detector
+            </span>
+
+            <strong>
+                YOLO ONNX
+            </strong>
+        </div>
+
+
+        <div class="camera-info-card">
+            <span class="camera-info-label">
+                Recording
+            </span>
+
+            <strong>
+                Vehicle Events
+            </strong>
+        </div>
+
+    </div>
+
+</section>
+
 {% endblock %}
 
+
 {% block scripts %}
-<script src="{{ url_for('static', filename='js/page-clock.js') }}"></script>
+
+<script
+    src="{{ url_for('static', filename='js/page-clock.js') }}"
+></script>
+
+<script
+    src="{{ url_for('static', filename='js/cameras.js') }}"
+></script>
+
 {% endblock %}

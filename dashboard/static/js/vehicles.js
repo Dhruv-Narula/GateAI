@@ -99,6 +99,9 @@ async function simulateVehicle(encodedPlate) {
             `/api/simulator/${encodeURIComponent(plate)}`,
             {
                 method: "POST",
+                headers: {
+                    "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content,
+                },
             },
         );
 
@@ -175,6 +178,9 @@ async function deleteVehicle(encodedPlate) {
             `/api/vehicles/${encodeURIComponent(plate)}`,
             {
                 method: "DELETE",
+                headers: {
+                "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content,
+                },
             },
         );
 
@@ -243,8 +249,8 @@ vehicleForm.addEventListener(
                     method: "POST",
 
                     headers: {
-                        "Content-Type":
-                            "application/json",
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content,
                     },
 
                     body:
@@ -342,8 +348,8 @@ GateAIUI.byId(
                     method: "POST",
 
                     headers: {
-                        "Content-Type":
-                            "application/json",
+                        "Content-Type": "application/json",
+                        "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content,
                     },
 
                     body: JSON.stringify({

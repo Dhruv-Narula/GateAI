@@ -40,6 +40,7 @@ class HistoryStore:
                     authorized INTEGER NOT NULL,
                     source TEXT NOT NULL,
                     gate_action TEXT NOT NULL,
+                    event_type TEXT NOT NULL DEFAULT 'vehicle_detection',
                     snapshot_path TEXT
                 )
                 """
@@ -107,6 +108,12 @@ class HistoryStore:
                     else "Denied",
                 )
             ),
+            "event_type": str(
+                detection.get(
+                    "event_type",
+                    "vehicle_detection",
+                )
+            ),
             "snapshot_path": detection.get(
                 "snapshot_path"
             ),
@@ -125,9 +132,10 @@ class HistoryStore:
                         authorized,
                         source,
                         gate_action,
+                        event_type,
                         snapshot_path
                     )
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """,
                     (
                         record["timestamp"],
@@ -138,6 +146,7 @@ class HistoryStore:
                         int(record["authorized"]),
                         record["source"],
                         record["gate_action"],
+                        record["event_type"],
                         record["snapshot_path"],
                     ),
                 )
@@ -166,6 +175,7 @@ class HistoryStore:
                 authorized,
                 source,
                 gate_action,
+                event_type,
                 snapshot_path
             FROM detections
         """

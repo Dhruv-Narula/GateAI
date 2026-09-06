@@ -1,19 +1,43 @@
+from pathlib import Path
 import re
 
 import cv2
+import numpy as np
+
+import logging
 from fast_plate_ocr import LicensePlateRecognizer
 
+from detection.plate_detector import PlateDetector
+
+logger = logging.getLogger(__name__)
 
 class PlateRecognizer:
     def __init__(self):
-        print("Loading license plate OCR model...")
+        logger.info("Loading license plate OCR model...")
 
         self.recognizer = LicensePlateRecognizer(
             "cct-xs-v2-global-model",
             device="cpu",
         )
 
-        print("License plate OCR model loaded.")
+        logger.info("License plate OCR model loaded.")
+
+        base_dir = (
+            Path(__file__)
+            .resolve()
+            .parent
+            .parent
+        )
+
+        model_path = (
+            base_dir
+            / "models"
+            / "license_plate_yolov8.onnx"
+        )
+
+        self.plate_detector = PlateDetector(
+            model_path=model_path,
+        )
 
     @staticmethod
     def clean_plate(text: str) -> str:
@@ -24,7 +48,9 @@ class PlateRecognizer:
         )
 
     @staticmethod
-    def average_confidence(char_probs) -> float:
+    def average_confidence(
+        char_probs,
+    ) -> float:
         if char_probs is None:
             return 0.0
 
@@ -36,297 +62,376 @@ class PlateRecognizer:
         if not probabilities:
             return 0.0
 
-        return sum(probabilities) / len(probabilities)
+        return (
+            sum(probabilities)
+            / len(probabilities)
+        )
 
     @staticmethod
-    def looks_like_plate_closeup(image) -> bool:
-        height, width = image.shape[:2]
-
-        if height == 0:
+    def _is_dark_image(image) -> bool:
+        if image is None or image.size == 0:
             return False
 
-        aspect_ratio = width / height
-
-        return 1.4 <= aspect_ratio <= 3.8
-
-    @staticmethod
-    def find_plate_candidates(image):
         gray = cv2.cvtColor(
             image,
             cv2.COLOR_BGR2GRAY,
         )
 
-        gray = cv2.bilateralFilter(
-            gray,
-            11,
-            17,
-            17,
+        brightness = float(
+            np.mean(gray)
         )
 
-        edges = cv2.Canny(
-            gray,
-            30,
-            200,
-        )
-
-        contours, _ = cv2.findContours(
-            edges,
-            cv2.RETR_LIST,
-            cv2.CHAIN_APPROX_SIMPLE,
-        )
-
-        contours = sorted(
-            contours,
-            key=cv2.contourArea,
-            reverse=True,
-        )[:200]
-
-        candidates = []
-
-        image_area = (
-            image.shape[0]
-            * image.shape[1]
-        )
-
-        for contour in contours:
-            perimeter = cv2.arcLength(
-                contour,
-                True,
-            )
-
-            approximation = cv2.approxPolyDP(
-                contour,
-                0.02 * perimeter,
-                True,
-            )
-
-            if len(approximation) != 4:
-                continue
-
-            x, y, w, h = cv2.boundingRect(
-                approximation
-            )
-
-            if h == 0:
-                continue
-
-            aspect_ratio = w / h
-            area = w * h
-            area_fraction = area / image_area
-
-            if (
-                1.2 <= aspect_ratio <= 5.0
-                and area > 1000
-                and area_fraction < 0.90
-            ):
-                candidates.append(
-                    (x, y, w, h)
-                )
-
-        return candidates
+        return brightness < 110.0
 
     @staticmethod
-    def crop_detected_candidate(
-        image,
-        candidate,
+    def _plate_brightness(image) -> float:
+        if image is None or image.size == 0:
+            return 0.0
+
+        gray = cv2.cvtColor(
+            image,
+            cv2.COLOR_BGR2GRAY,
+        )
+
+        return float(
+            np.mean(gray)
+        )
+
+    @staticmethod
+    def _build_ocr_variants(
+        plate_crop,
+        night_mode: bool,
     ):
-        x, y, w, h = candidate
+        variants = [
+            (
+                "original",
+                plate_crop,
+            )
+        ]
 
-        padding_left = 40
-        padding_right = 240
-        padding_top = 15
-        padding_bottom = 15
+        gray = cv2.cvtColor(
+            plate_crop,
+            cv2.COLOR_BGR2GRAY,
+        )
 
-        x1 = max(
+        gray_bgr = cv2.cvtColor(
+            gray,
+            cv2.COLOR_GRAY2BGR,
+        )
+
+        variants.append(
+            (
+                "grayscale",
+                gray_bgr,
+            )
+        )
+
+        clahe = cv2.createCLAHE(
+            clipLimit=2.0,
+            tileGridSize=(8, 8),
+        )
+
+        _, threshold = cv2.threshold(
+            enhanced_gray,
             0,
-            x - padding_left,
+            255,
+            cv2.THRESH_BINARY
+            + cv2.THRESH_OTSU,
         )
 
-        y1 = max(
-            0,
-            y - padding_top,
+        threshold_bgr = cv2.cvtColor(
+            threshold,
+            cv2.COLOR_GRAY2BGR,
         )
 
-        x2 = min(
-            image.shape[1],
-            x + w + padding_right,
+        variants.append(
+            (
+                "otsu-threshold",
+                threshold_bgr,
+            )
         )
 
-        y2 = min(
-            image.shape[0],
-            y + h + padding_bottom,
+        inverted = cv2.bitwise_not(
+            threshold
         )
 
-        full_crop = image[
-            y1:y2,
-            x1:x2,
-        ]
-
-        if full_crop.size == 0:
-            return None, None
-
-        crop_height, crop_width = (
-            full_crop.shape[:2]
+        inverted_bgr = cv2.cvtColor(
+            inverted,
+            cv2.COLOR_GRAY2BGR,
         )
 
-        text_crop = full_crop[
-            int(crop_height * 0.32):
-            int(crop_height * 0.80),
+        variants.append(
+            (
+                "otsu-inverted",
+                inverted_bgr,
+            )
+        )
 
-            int(crop_width * 0.04):
-            int(crop_width * 0.99),
-        ]
+        adaptive = cv2.adaptiveThreshold(
+            enhanced_gray,
+            255,
+            cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
+            cv2.THRESH_BINARY,
+            31,
+            7,
+        )
 
-        if text_crop.size == 0:
-            return full_crop, None
+        adaptive_bgr = cv2.cvtColor(
+            adaptive,
+            cv2.COLOR_GRAY2BGR,
+        )
 
-        return full_crop, text_crop
+        variants.append(
+            (
+                "adaptive-threshold",
+                adaptive_bgr,
+            )
+        )
 
-    @staticmethod
-    def crop_closeup_plate(image):
-        height, width = image.shape[:2]
+        enhanced_gray = clahe.apply(
+            gray
+        )
 
-        text_crop = image[
-            int(height * 0.28):
-            int(height * 0.86),
+        enhanced = cv2.cvtColor(
+            enhanced_gray,
+            cv2.COLOR_GRAY2BGR,
+        )
 
-            int(width * 0.05):
-            int(width * 0.95),
-        ]
+        variants.append(
+            (
+                "clahe",
+                enhanced,
+            )
+        )
 
-        if text_crop.size == 0:
-            return image.copy(), None
+        brightness = float(
+            np.mean(gray)
+        )
 
-        return image.copy(), text_crop
+        # Plate is very bright / washed out.
+        if brightness > 180:
+            darker = cv2.convertScaleAbs(
+                plate_crop,
+                alpha=0.55,
+                beta=-25,
+            )
+
+            variants.append(
+                (
+                    "overexposure-darkened",
+                    darker,
+                )
+            )
+
+            extra_dark = cv2.convertScaleAbs(
+                plate_crop,
+                alpha=0.40,
+                beta=-35,
+            )
+
+            variants.append(
+                (
+                    "overexposure-extra-dark",
+                    extra_dark,
+                )
+            )
+
+        # Plate is very dark.
+        elif brightness < 70:
+            brighter = cv2.convertScaleAbs(
+                plate_crop,
+                alpha=1.35,
+                beta=20,
+            )
+
+            variants.append(
+                (
+                    "low-light-brightened",
+                    brighter,
+                )
+            )
+
+        if night_mode:
+            darker = cv2.convertScaleAbs(
+                plate_crop,
+                alpha=0.70,
+                beta=-15,
+            )
+
+            variants.append(
+                (
+                    "night-darkened",
+                    darker,
+                )
+            )
+
+            normalized = cv2.normalize(
+                gray,
+                None,
+                0,
+                255,
+                cv2.NORM_MINMAX,
+            )
+
+            normalized = cv2.cvtColor(
+                normalized,
+                cv2.COLOR_GRAY2BGR,
+            )
+
+            variants.append(
+                (
+                    "night-normalized",
+                    normalized,
+                )
+            )
+
+        return variants
+
+    def _run_ocr(
+        self,
+        image,
+        variant_name: str,
+    ):
+        try:
+            prediction = (
+                self.recognizer.run_one(
+                    image,
+                    return_confidence=True,
+                )
+            )
+
+        except Exception:
+            logger.exception(
+            "Plate OCR error (%s)",
+            variant_name,
+        )
+        return None
+
+        plate = self.clean_plate(
+            prediction.plate
+        )
+
+        confidence = (
+            self.average_confidence(
+                prediction.char_probs
+            )
+        )
+
+        if not plate:
+            return None
+
+        return {
+            "plate": plate,
+            "confidence": confidence,
+            "variant": variant_name,
+        }
 
     def recognize(self, image):
         if image is None:
             return None
 
-        original_height, original_width = (
-            image.shape[:2]
+        detection = (
+            self.plate_detector.detect(
+                image
+            )
         )
 
-        if original_width > 1280:
-            scale = 1280 / original_width
-
-            image = cv2.resize(
-                image,
-                None,
-                fx=scale,
-                fy=scale,
-                interpolation=cv2.INTER_AREA,
+        if detection is None:
+            logger.debug(
+                "YOLO: no license plate detected."
             )
+            return None
 
-        candidates = self.find_plate_candidates(
+        plate_crop = detection["crop"]
+
+        if (
+            plate_crop is None
+            or plate_crop.size == 0
+        ):
+            return None
+
+        night_mode = self._is_dark_image(
             image
         )
 
-        if (
-            not candidates
-            and self.looks_like_plate_closeup(
-                image
+        variants = (
+            self._build_ocr_variants(
+                plate_crop,
+                night_mode,
             )
-        ):
-            full_crop, text_crop = (
-                self.crop_closeup_plate(
-                    image
-                )
-            )
-
-            candidate_crops = [
-                (
-                    full_crop,
-                    text_crop,
-                )
-            ]
-
-        else:
-            candidate_crops = []
-
-            for candidate in candidates:
-                full_crop, text_crop = (
-                    self.crop_detected_candidate(
-                        image,
-                        candidate,
-                    )
-                )
-
-                candidate_crops.append(
-                    (
-                        full_crop,
-                        text_crop,
-                    )
-                )
+        )
 
         best_result = None
 
-        for full_crop, text_crop in candidate_crops:
-            if (
-                full_crop is None
-                or text_crop is None
-            ):
-                continue
-
-            try:
-                prediction = (
-                    self.recognizer.run_one(
-                        text_crop,
-                        return_confidence=True,
-                    )
-                )
-
-            except Exception as error:
-                print(
-                    "Plate OCR error:",
-                    error,
-                )
-                continue
-
-            plate = self.clean_plate(
-                prediction.plate
+        for variant_name, variant_image in variants:
+            result = self._run_ocr(
+                variant_image,
+                variant_name,
             )
 
-            confidence = (
-                self.average_confidence(
-                    prediction.char_probs
-                )
-            )
-
-            if not plate:
+            if result is None:
                 continue
-
-            result = {
-                "plate": plate,
-                "confidence": confidence,
-                "plate_crop": full_crop,
-                "text_crop": text_crop,
-            }
 
             if best_result is None:
                 best_result = result
                 continue
 
-            current_is_normal_length = (
-                len(plate) == 7
+            current_normal_length = (
+                len(result["plate"]) == 7
             )
 
-            best_is_normal_length = (
-                len(best_result["plate"]) == 7
+            best_normal_length = (
+                len(
+                    best_result["plate"]
+                ) == 7
             )
 
+            # Prefer a normal 7-character
+            # California-style plate result.
             if (
-                current_is_normal_length
-                and not best_is_normal_length
+                current_normal_length
+                and not best_normal_length
             ):
                 best_result = result
 
             elif (
-                current_is_normal_length
-                == best_is_normal_length
-                and confidence
+                current_normal_length
+                == best_normal_length
+                and result["confidence"]
                 > best_result["confidence"]
             ):
                 best_result = result
 
-        return best_result
+        if best_result is None:
+            return None
+
+        plate = best_result["plate"]
+        confidence = (
+            best_result["confidence"]
+        )
+
+        logger.info(
+            "YOLO plate: %s "
+            "(OCR %.3f, variant %s, "
+            "detector %.3f, night=%s)",
+            plate,
+            confidence,
+            best_result["variant"],
+            detection["confidence"],
+            night_mode,
+        )
+
+        return {
+            "plate": plate,
+            "confidence": confidence,
+            "plate_crop": plate_crop,
+            "text_crop": plate_crop,
+            "box": detection["box"],
+            "detector_confidence": (
+                detection["confidence"]
+            ),
+            "ocr_variant": (
+                best_result["variant"]
+            ),
+            "night_mode": night_mode,
+        }

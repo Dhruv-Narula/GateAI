@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+
+{% block title %}Recordings · GateAI{% endblock %}
+{% block page_title %}Recordings{% endblock %}
+{% block page_subtitle %}
+Browse vehicle recordings by date.
+{% endblock %}
+
+{% block content %}
+
+<section class="panel">
+
+    <div class="panel-header">
+        <div>
+            <h2>Vehicle Recordings</h2>
+            <p>
+                Recordings are organized
+                automatically by date.
+            </p>
+        </div>
+
+        <button
+            id="refresh-recordings"
+            class="secondary-button"
+            type="button"
+        >
+            Refresh
+        </button>
+    </div>
+
+    <div
+        id="recordings-browser"
+        class="recordings-browser"
+    >
+        Loading recordings...
+    </div>
+
+</section>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script
+    src="{{ url_for('static', filename='js/page-clock.js') }}"
+></script>
+
+<script
+    src="{{ url_for('static', filename='js/recordings.js') }}?v=2"
+></script>
+
+{% endblock %}

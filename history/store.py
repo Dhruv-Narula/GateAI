@@ -82,10 +82,16 @@ class HistoryStore:
         record = {
             "timestamp": timestamp,
             "plate": str(
-                detection.get("last_plate", "UNKNOWN")
+                detection.get(
+                    "last_plate",
+                    "UNKNOWN",
+                )
             ),
             "owner": str(
-                detection.get("owner", "Unknown")
+                detection.get(
+                    "owner",
+                    "Unknown",
+                )
             ),
             "vehicle": str(
                 detection.get(
@@ -94,11 +100,17 @@ class HistoryStore:
                 )
             ),
             "confidence": float(
-                detection.get("confidence", 0.0)
+                detection.get(
+                    "confidence",
+                    0.0,
+                )
             ),
             "authorized": authorized,
             "source": str(
-                detection.get("source", "simulator")
+                detection.get(
+                    "source",
+                    "simulator",
+                )
             ),
             "gate_action": str(
                 detection.get(
@@ -114,9 +126,10 @@ class HistoryStore:
                     "vehicle_detection",
                 )
             ),
-            "snapshot_path": detection.get(
-                "snapshot_path"
-            ),
+            "snapshot_path":
+                detection.get(
+                    "snapshot_path"
+                ),
         }
 
         with self.lock:
@@ -143,7 +156,9 @@ class HistoryStore:
                         record["owner"],
                         record["vehicle"],
                         record["confidence"],
-                        int(record["authorized"]),
+                        int(
+                            record["authorized"]
+                        ),
                         record["source"],
                         record["gate_action"],
                         record["event_type"],
@@ -152,7 +167,10 @@ class HistoryStore:
                 )
 
                 connection.commit()
-                record["id"] = cursor.lastrowid
+
+                record["id"] = (
+                    cursor.lastrowid
+                )
 
         return record
 
@@ -162,7 +180,10 @@ class HistoryStore:
         authorization: str | None = None,
         plate_query: str | None = None,
     ) -> list[dict[str, Any]]:
-        safe_limit = min(max(limit, 1), 500)
+        safe_limit = min(
+            max(limit, 1),
+            500,
+        )
 
         query = """
             SELECT
@@ -184,23 +205,39 @@ class HistoryStore:
         parameters: list[Any] = []
 
         if authorization == "authorized":
-            conditions.append("authorized = 1")
+            conditions.append(
+                "authorized = 1"
+            )
+
         elif authorization == "unauthorized":
-            conditions.append("authorized = 0")
+            conditions.append(
+                "authorized = 0"
+            )
 
         if plate_query:
-            conditions.append("plate LIKE ?")
+            conditions.append(
+                "plate LIKE ?"
+            )
+
             parameters.append(
                 f"%{plate_query.upper()}%"
             )
 
         if conditions:
-            query += " WHERE " + " AND ".join(
-                conditions
+            query += (
+                " WHERE "
+                + " AND ".join(
+                    conditions
+                )
             )
 
-        query += " ORDER BY timestamp DESC LIMIT ?"
-        parameters.append(safe_limit)
+        query += (
+            " ORDER BY timestamp DESC LIMIT ?"
+        )
+
+        parameters.append(
+            safe_limit
+        )
 
         with self.lock:
             with self._connect() as connection:
@@ -219,6 +256,40 @@ class HistoryStore:
             for row in rows
         ]
 
+    def delete_selected(
+        self,
+        record_ids: list[int],
+    ) -> int:
+        ids = list(
+            dict.fromkeys(
+                int(record_id)
+                for record_id in record_ids
+                if int(record_id) > 0
+            )
+        )
+
+        if not ids:
+            return 0
+
+        placeholders = ",".join(
+            "?"
+            for _ in ids
+        )
+
+        with self.lock:
+            with self._connect() as connection:
+                cursor = connection.execute(
+                    f"""
+                    DELETE FROM detections
+                    WHERE id IN ({placeholders})
+                    """,
+                    ids,
+                )
+
+                connection.commit()
+
+                return cursor.rowcount
+
     def delete_all(self) -> int:
         with self.lock:
             with self._connect() as connection:
@@ -227,4 +298,5 @@ class HistoryStore:
                 )
 
                 connection.commit()
+
                 return cursor.rowcount

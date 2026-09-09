@@ -165,6 +165,14 @@ def create_app():
     def method_not_allowed_handler(error):
         return render_template("405.html"), 405
 
+    @app.errorhandler(404)
+    def page_not_found_handler(error):
+        return render_template("404.html"), 404
+
+    @app.errorhandler(500)
+    def internal_server_error_handler(error):
+        return render_template("500.html"), 500
+
     @login_manager.user_loader
     def load_user(username):
         return user_store.get_user(
@@ -324,6 +332,9 @@ def create_app():
         username=reolink_username,
         password=reolink_password,
         duration=30,
+        max_storage_gb=gateai_settings[
+            "recording_max_storage_gb"
+        ],
     )
 
     recording_manager.enabled = (
@@ -408,11 +419,36 @@ def create_app():
                 "message": "Not found.",
             }, 404
 
+        if not current_user.is_authenticated:
+            return {
+                "success": False,
+                "message":
+                    "Authentication required.",
+            }, 401
+
+        if current_user.family_id is None:
+            return {
+                "success": False,
+                "message":
+                    "GateAI system access required.",
+            }, 403
+
+        if current_user.role not in {
+            "admin",
+            "owner",
+        }:
+            return {
+                "success": False,
+                "message":
+                    "Administrator access required.",
+            }, 403
+
         reolink_vehicle_monitor.simulate_vehicle_detection()
 
         return {
             "success": True,
-            "message": "Vehicle detection simulated.",
+            "message":
+                "Vehicle detection simulated.",
         }
 
     reolink_vehicle_monitor.trigger_enabled = (
@@ -448,7 +484,8 @@ def create_app():
 
     app.register_blueprint(
         create_detection_blueprint(
-            detection_simulator
+            detection_simulator,
+            settings_service,
         )
     )
 

@@ -47,3 +47,6 @@ images/
 #*#
 *.save
 *.save.*
+
+# GateAI backups
+backups/

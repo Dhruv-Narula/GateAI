@@ -1,16 +1,47 @@
-from flask import Blueprint, Response
+from flask import (
+    Blueprint,
+    Response,
+    jsonify,
+)
+from flask_login import current_user
 
 from camera.manager import CameraManager
 
 
-def create_video_blueprint(camera: CameraManager) -> Blueprint:
-    video_bp = Blueprint("video", __name__)
+def create_video_blueprint(
+    camera: CameraManager,
+) -> Blueprint:
+    video_bp = Blueprint(
+        "video",
+        __name__,
+    )
 
     @video_bp.get("/video_feed")
     def video_feed():
+        if not current_user.is_authenticated:
+            return jsonify(
+                {
+                    "success": False,
+                    "error":
+                        "Authentication required.",
+                }
+            ), 401
+
+        if current_user.family_id is None:
+            return jsonify(
+                {
+                    "success": False,
+                    "error":
+                        "GateAI system access required.",
+                }
+            ), 403
+
         return Response(
             camera.stream(),
-            mimetype="multipart/x-mixed-replace; boundary=frame",
+            mimetype=(
+                "multipart/x-mixed-replace; "
+                "boundary=frame"
+            ),
         )
 
     return video_bp

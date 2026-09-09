@@ -1,3 +1,4 @@
+from flask_login import current_user
 from flask import (
     Blueprint,
     jsonify,
@@ -23,6 +24,21 @@ def create_settings_blueprint(
         "/api/settings"
     )
     def get_settings():
+        if not current_user.is_authenticated:
+            return jsonify(
+                {
+                    "success": False,
+                    "error": "Authentication required.",
+                }
+            ), 401
+
+        if current_user.family_id is None:
+            return jsonify(
+                {
+                    "success": False,
+                    "error": "GateAI system access required.",
+                }
+            ), 403
         return jsonify(
             {
                 "success": True,
@@ -35,6 +51,32 @@ def create_settings_blueprint(
         "/api/settings"
     )
     def update_settings():
+        if not current_user.is_authenticated:
+            return jsonify(
+                {
+                    "success": False,
+                    "error": "Authentication required.",
+                }
+            ), 401
+
+        if current_user.family_id is None:
+            return jsonify(
+                {
+                    "success": False,
+                    "error": "GateAI system access required.",
+                }
+            ), 403
+
+        if current_user.role not in {
+            "admin",
+            "owner",
+        }:
+            return jsonify(
+                {
+                    "success": False,
+                    "error": "Administrator access required.",
+                }
+            ), 403
         data = request.get_json(
             silent=True
         ) or {}
@@ -95,6 +137,14 @@ def create_settings_blueprint(
                 "recording_enabled"
             ]
         )
+
+        recording_manager.max_storage_gb = (
+            settings[
+                "recording_max_storage_gb"
+            ]
+        )
+
+        recording_manager.enforce_storage_limit()
 
         gate_controller.reconfigure(
             mode=settings["relay_mode"],

@@ -8,8 +8,22 @@ const refreshButton =
         "refresh-recordings"
     );
 
+const selectAllRecordings =
+    document.getElementById(
+        "select-all-recordings"
+    );
+
+const deleteSelectedRecordings =
+    document.getElementById(
+        "delete-selected-recordings"
+    );
+
+const canDelete =
+    browser.dataset.canDelete === "true";
+
 let activePlayer = null;
 let activePlayerRow = null;
+
 
 function formatBytes(bytes) {
     const mb =
@@ -25,12 +39,6 @@ function formatBytes(bytes) {
 }
 
 
-function formatDate(timestamp) {
-    return new Date(
-        timestamp * 1000
-    ).toLocaleString();
-}
-
 function parseRecordingName(filename) {
     const baseName =
         filename.replace(
@@ -40,13 +48,6 @@ function parseRecordingName(filename) {
 
     const parts =
         baseName.split("_");
-
-    /*
-     * Expected:
-     * 10-05-00_8HRX739_Authorized
-     * 10-05-00_8HRX739_Unauthorized
-     * 10-05-00_Unknown
-     */
 
     let time = parts[0] || "";
     let plate = "Unknown";
@@ -99,6 +100,7 @@ function formatRecordingTime(
     );
 }
 
+
 function groupByFolder(recordings) {
     const groups = {};
 
@@ -119,6 +121,60 @@ function groupByFolder(recordings) {
     );
 
     return groups;
+}
+
+
+function getSelectedPaths() {
+    return Array.from(
+        document.querySelectorAll(
+            ".recording-select:checked"
+        )
+    ).map(
+        checkbox =>
+            checkbox.dataset.path
+    );
+}
+
+
+function updateSelectionState() {
+    if (!canDelete) {
+        return;
+    }
+
+    const checkboxes =
+        Array.from(
+            document.querySelectorAll(
+                ".recording-select"
+            )
+        );
+
+    const selected =
+        checkboxes.filter(
+            checkbox =>
+                checkbox.checked
+        );
+
+    if (deleteSelectedRecordings) {
+        deleteSelectedRecordings.disabled =
+            selected.length === 0;
+
+        deleteSelectedRecordings.textContent =
+            selected.length
+                ? `Delete Selected (${selected.length})`
+                : "Delete Selected";
+    }
+
+    if (selectAllRecordings) {
+        selectAllRecordings.checked =
+            checkboxes.length > 0
+            && selected.length
+                === checkboxes.length;
+
+        selectAllRecordings.indeterminate =
+            selected.length > 0
+            && selected.length
+                < checkboxes.length;
+    }
 }
 
 
@@ -144,7 +200,13 @@ async function deleteRecording(
                     headers: {
                         "Content-Type":
                             "application/json",
-                        "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content,
+
+                        "X-CSRFToken":
+                            document
+                                .querySelector(
+                                    'meta[name="csrf-token"]'
+                                )
+                                .content,
                     },
 
                     body: JSON.stringify(
@@ -180,12 +242,88 @@ async function deleteRecording(
     }
 }
 
+
+async function deleteSelected() {
+    const paths =
+        getSelectedPaths();
+
+    if (!paths.length) {
+        return;
+    }
+
+    const confirmed =
+        window.confirm(
+            `Delete ${paths.length} selected recording${
+                paths.length === 1
+                    ? ""
+                    : "s"
+            }?`
+        );
+
+    if (!confirmed) {
+        return;
+    }
+
+    try {
+        const response =
+            await fetch(
+                "/api/recordings",
+                {
+                    method: "DELETE",
+
+                    headers: {
+                        "Content-Type":
+                            "application/json",
+
+                        "X-CSRFToken":
+                            document
+                                .querySelector(
+                                    'meta[name="csrf-token"]'
+                                )
+                                .content,
+                    },
+
+                    body: JSON.stringify(
+                        {
+                            paths,
+                        }
+                    ),
+                }
+            );
+
+        const data =
+            await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                data.error ||
+                "Delete failed"
+            );
+        }
+
+        await loadRecordings();
+
+    } catch (error) {
+        console.error(
+            "Bulk recording delete failed:",
+            error
+        );
+
+        window.alert(
+            "Unable to delete selected recordings."
+        );
+    }
+}
+
+
 function closeActivePlayer() {
     if (activePlayer) {
         activePlayer.pause();
+
         activePlayer.removeAttribute(
             "src"
         );
+
         activePlayer.load();
     }
 
@@ -202,10 +340,6 @@ function openRecordingPlayer(
     recording,
     recordingRow
 ) {
-    /*
-     * Clicking Play on the currently
-     * open recording closes it.
-     */
     if (
         activePlayerRow
         && activePlayerRow.dataset.path
@@ -215,12 +349,7 @@ function openRecordingPlayer(
         return;
     }
 
-    /*
-     * Only one player may exist
-     * at a time.
-     */
     closeActivePlayer();
-
 
     const playerRow =
         document.createElement(
@@ -233,7 +362,6 @@ function openRecordingPlayer(
     playerRow.dataset.path =
         recording.path;
 
-
     const video =
         document.createElement(
             "video"
@@ -245,10 +373,7 @@ function openRecordingPlayer(
     video.controls = true;
     video.autoplay = true;
     video.preload = "metadata";
-
-    video.src =
-        recording.url;
-
+    video.src = recording.url;
 
     const closeButton =
         document.createElement(
@@ -269,7 +394,6 @@ function openRecordingPlayer(
         closeActivePlayer
     );
 
-
     const playerHeader =
         document.createElement(
             "div"
@@ -277,7 +401,6 @@ function openRecordingPlayer(
 
     playerHeader.className =
         "recording-player-header";
-
 
     const title =
         document.createElement(
@@ -287,7 +410,6 @@ function openRecordingPlayer(
     title.textContent =
         recording.name;
 
-
     playerHeader.appendChild(
         title
     );
@@ -295,7 +417,6 @@ function openRecordingPlayer(
     playerHeader.appendChild(
         closeButton
     );
-
 
     playerRow.appendChild(
         playerHeader
@@ -305,12 +426,10 @@ function openRecordingPlayer(
         video
     );
 
-
     recordingRow.insertAdjacentElement(
         "afterend",
         playerRow
     );
-
 
     activePlayer =
         video;
@@ -318,16 +437,11 @@ function openRecordingPlayer(
     activePlayerRow =
         playerRow;
 
-
     video.play().catch(
-        () => {
-            /*
-             * Some browsers block autoplay.
-             * Controls are still available.
-             */
-        }
+        () => {}
     );
 }
+
 
 function createRecordingRow(
     recording
@@ -345,10 +459,35 @@ function createRecordingRow(
     row.className =
         "recording-file-row";
 
+    if (canDelete) {
+        const checkbox =
+            document.createElement(
+                "input"
+            );
 
-    /*
-     * Main recording information
-     */
+        checkbox.type =
+            "checkbox";
+
+        checkbox.className =
+            "recording-select";
+
+        checkbox.dataset.path =
+            recording.path;
+
+        checkbox.setAttribute(
+            "aria-label",
+            `Select ${recording.name}`
+        );
+
+        checkbox.addEventListener(
+            "change",
+            updateSelectionState
+        );
+
+        row.appendChild(
+            checkbox
+        );
+    }
 
     const left =
         document.createElement(
@@ -358,7 +497,6 @@ function createRecordingRow(
     left.className =
         "recording-file-main";
 
-
     const titleRow =
         document.createElement(
             "div"
@@ -367,7 +505,6 @@ function createRecordingRow(
     titleRow.className =
         "recording-title-row";
 
-
     const plate =
         document.createElement(
             "strong"
@@ -375,7 +512,6 @@ function createRecordingRow(
 
     plate.className =
         "recording-plate";
-
 
     if (
         parsed.plate === "Unknown"
@@ -388,11 +524,6 @@ function createRecordingRow(
             parsed.plate;
     }
 
-
-    /*
-     * Authorized / unauthorized badge
-     */
-
     const badge =
         document.createElement(
             "span"
@@ -400,7 +531,6 @@ function createRecordingRow(
 
     badge.className =
         "recording-status-badge";
-
 
     if (
         parsed.status.toLowerCase()
@@ -433,7 +563,6 @@ function createRecordingRow(
             "Unknown";
     }
 
-
     titleRow.appendChild(
         plate
     );
@@ -441,11 +570,6 @@ function createRecordingRow(
     titleRow.appendChild(
         badge
     );
-
-
-    /*
-     * Recording metadata
-     */
 
     const meta =
         document.createElement(
@@ -462,7 +586,6 @@ function createRecordingRow(
             recording.size
         )}`;
 
-
     left.appendChild(
         titleRow
     );
@@ -471,11 +594,6 @@ function createRecordingRow(
         meta
     );
 
-
-    /*
-     * Buttons
-     */
-
     const actions =
         document.createElement(
             "div"
@@ -483,7 +601,6 @@ function createRecordingRow(
 
     actions.className =
         "recording-file-actions";
-
 
     const playButton =
         document.createElement(
@@ -509,38 +626,38 @@ function createRecordingRow(
         }
     );
 
-    const deleteButton =
-        document.createElement(
-            "button"
-        );
-
-    deleteButton.type =
-        "button";
-
-    deleteButton.className =
-        "recording-delete-button";
-
-    deleteButton.textContent =
-        "Delete";
-
-    deleteButton.addEventListener(
-        "click",
-        () => {
-            deleteRecording(
-                recording
-            );
-        }
-    );
-
-
     actions.appendChild(
         playButton
     );
 
-    actions.appendChild(
-        deleteButton
-    );
+    if (canDelete) {
+        const deleteButton =
+            document.createElement(
+                "button"
+            );
 
+        deleteButton.type =
+            "button";
+
+        deleteButton.className =
+            "recording-delete-button";
+
+        deleteButton.textContent =
+            "Delete";
+
+        deleteButton.addEventListener(
+            "click",
+            () => {
+                deleteRecording(
+                    recording
+                );
+            }
+        );
+
+        actions.appendChild(
+            deleteButton
+        );
+    }
 
     row.appendChild(
         left
@@ -552,7 +669,6 @@ function createRecordingRow(
 
     return row;
 }
-
 
 
 function createFolder(
@@ -567,7 +683,6 @@ function createFolder(
     folder.className =
         "recording-folder";
 
-
     const header =
         document.createElement(
             "button"
@@ -579,7 +694,6 @@ function createFolder(
     header.className =
         "recording-folder-header";
 
-
     const title =
         document.createElement(
             "strong"
@@ -587,7 +701,6 @@ function createFolder(
 
     title.textContent =
         folderName;
-
 
     const count =
         document.createElement(
@@ -601,7 +714,6 @@ function createFolder(
                 : "s"
         }`;
 
-
     header.appendChild(
         title
     );
@@ -610,7 +722,6 @@ function createFolder(
         count
     );
 
-
     const contents =
         document.createElement(
             "div"
@@ -618,7 +729,6 @@ function createFolder(
 
     contents.className =
         "recording-folder-content";
-
 
     recordings.forEach(
         recording => {
@@ -630,7 +740,6 @@ function createFolder(
         }
     );
 
-
     header.addEventListener(
         "click",
         () => {
@@ -639,7 +748,6 @@ function createFolder(
             );
         }
     );
-
 
     folder.appendChild(
         header
@@ -655,8 +763,17 @@ function createFolder(
 
 async function loadRecordings() {
     closeActivePlayer();
+
     browser.textContent =
         "Loading recordings...";
+
+    if (selectAllRecordings) {
+        selectAllRecordings.checked =
+            false;
+
+        selectAllRecordings.indeterminate =
+            false;
+    }
 
     try {
         const response =
@@ -678,11 +795,13 @@ async function loadRecordings() {
             "";
 
         if (
-            !data.recordings ||
-            data.recordings.length === 0
+            !data.recordings
+            || data.recordings.length === 0
         ) {
             browser.textContent =
                 "No recordings yet.";
+
+            updateSelectionState();
 
             return;
         }
@@ -708,6 +827,8 @@ async function loadRecordings() {
                 }
             );
 
+        updateSelectionState();
+
     } catch (error) {
         console.error(
             error
@@ -723,6 +844,36 @@ refreshButton.addEventListener(
     "click",
     loadRecordings
 );
+
+
+if (selectAllRecordings) {
+    selectAllRecordings.addEventListener(
+        "change",
+        () => {
+            document
+                .querySelectorAll(
+                    ".recording-select"
+                )
+                .forEach(
+                    checkbox => {
+                        checkbox.checked =
+                            selectAllRecordings
+                                .checked;
+                    }
+                );
+
+            updateSelectionState();
+        }
+    );
+}
+
+
+if (deleteSelectedRecordings) {
+    deleteSelectedRecordings.addEventListener(
+        "click",
+        deleteSelected
+    );
+}
 
 
 loadRecordings();

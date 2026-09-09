@@ -7,6 +7,7 @@ Review vehicle detections and access decisions.
 {% endblock %}
 
 {% block content %}
+<p>DEBUG ROLE: {{ current_user.role }}</p>
 <section class="panel">
     <div class="panel-header">
         <div>
@@ -17,12 +18,14 @@ Review vehicle detections and access decisions.
             </p>
         </div>
 
+        {% if current_user.role in ["admin", "owner"] %}
         <button
             id="clear-history"
             class="danger-button"
         >
             Clear History
         </button>
+        {% endif %}
     </div>
 
     <div class="history-toolbar">
@@ -52,12 +55,32 @@ Review vehicle detections and access decisions.
         >
             Refresh
         </button>
+
+        {% if current_user.role in ["admin", "owner"] %}
+        <button
+            id="delete-selected-history"
+            class="danger-button"
+            disabled
+        >
+            Delete Selected
+        </button>
+        {% endif %}
     </div>
 
     <div class="history-table-wrapper">
         <table class="history-table">
             <thead>
                 <tr>
+                    {% if current_user.role in ["admin", "owner"] %}
+                    <th>
+                        <input
+                            id="select-all-history"
+                            type="checkbox"
+                            aria-label="Select all history"
+                        >
+                    </th>
+                    {% endif %}
+
                     <th>Time</th>
                     <th>Plate</th>
                     <th>Owner</th>
@@ -71,7 +94,9 @@ Review vehicle detections and access decisions.
 
             <tbody id="history-body">
                 <tr>
-                    <td colspan="8">
+                    <td
+                        colspan="{% if current_user.role in ['admin', 'owner'] %}9{% else %}8{% endif %}"
+                    >
                         Loading history...
                     </td>
                 </tr>
@@ -87,6 +112,6 @@ Review vehicle detections and access decisions.
 ></script>
 
 <script
-    src="{{ url_for('static', filename='js/history.js') }}"
+    src="{{ url_for('static', filename='js/history.js') }}?v=2"
 ></script>
 {% endblock %}

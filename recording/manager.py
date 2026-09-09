@@ -3,11 +3,14 @@ import re
 import subprocess
 import logging
 import threading
+
 from datetime import datetime
 from pathlib import Path
 from urllib.parse import quote
 
+
 logger = logging.getLogger(__name__)
+
 
 class RecordingManager:
     def __init__(
@@ -17,14 +20,21 @@ class RecordingManager:
         username: str,
         password: str,
         duration: int = 30,
+        max_storage_gb: float = 10.0,
     ):
-        self.base_dir = Path(base_dir)
+        self.base_dir = Path(
+            base_dir
+        )
 
         self.ip = ip
         self.username = username
         self.password = password
 
         self.duration = duration
+        self.max_storage_gb = float(
+            max_storage_gb
+        )
+
         self.enabled = True
 
         recordings_path = os.getenv(
@@ -35,6 +45,7 @@ class RecordingManager:
             self.recordings_dir = Path(
                 recordings_path
             ).expanduser()
+
         else:
             self.recordings_dir = (
                 self.base_dir
@@ -54,6 +65,12 @@ class RecordingManager:
             parents=True,
             exist_ok=True,
         )
+
+        self.allowed_extensions = {
+            ".mp4",
+            ".mkv",
+            ".webm",
+        }
 
         self.lock = threading.Lock()
 
@@ -103,6 +120,7 @@ class RecordingManager:
             logger.debug(
                 "Vehicle recording disabled."
             )
+
             return False
 
         with self.lock:
@@ -111,6 +129,7 @@ class RecordingManager:
                     "Recording already active. "
                     "Ignoring duplicate trigger."
                 )
+
                 return False
 
             self.recording = True
@@ -119,7 +138,9 @@ class RecordingManager:
                 datetime.now()
             )
 
-            self.current_recording_path = None
+            self.current_recording_path = (
+                None
+            )
 
             self.current_plate = None
             self.current_authorized = None
@@ -139,13 +160,6 @@ class RecordingManager:
         plate: str,
         authorized: bool,
     ) -> None:
-        """
-        Save the ALPR result for the recording
-        that is currently in progress.
-
-        The file is renamed after FFmpeg finishes.
-        """
-
         plate = self._sanitize_name(
             plate
         ).upper()
@@ -156,6 +170,7 @@ class RecordingManager:
                     "No active recording "
                     "to attach vehicle result to."
                 )
+
                 return
 
             self.current_plate = plate
@@ -166,8 +181,9 @@ class RecordingManager:
 
         logger.info(
             "Recording vehicle result: "
-            f"plate={plate}, "
-            f"authorized={authorized}"
+            "plate=%s, authorized=%s",
+            plate,
+            authorized,
         )
 
     def _build_final_path(
@@ -179,9 +195,7 @@ class RecordingManager:
                 self.current_event_time
             )
 
-            plate = (
-                self.current_plate
-            )
+            plate = self.current_plate
 
             authorized = (
                 self.current_authorized
@@ -217,10 +231,142 @@ class RecordingManager:
             / filename
         )
 
+    def enforce_storage_limit(
+        self,
+    ) -> int:
+        try:
+            max_bytes = int(
+                self.max_storage_gb
+                * 1024
+                * 1024
+                * 1024
+            )
+
+            files = []
+
+            for path in (
+                self.recordings_dir.rglob(
+                    "*"
+                )
+            ):
+                if not path.is_file():
+                    continue
+
+                if (
+                    path.suffix.lower()
+                    not in self.allowed_extensions
+                ):
+                    continue
+
+                try:
+                    stat = path.stat()
+
+                except OSError:
+                    continue
+
+                files.append(
+                    {
+                        "path": path,
+                        "size": stat.st_size,
+                        "modified":
+                            stat.st_mtime,
+                    }
+                )
+
+            total_size = sum(
+                item["size"]
+                for item in files
+            )
+
+            if total_size <= max_bytes:
+                return 0
+
+            files.sort(
+                key=lambda item:
+                    item["modified"]
+            )
+
+            deleted = 0
+
+            for item in files:
+                if total_size <= max_bytes:
+                    break
+
+                path = item["path"]
+
+                try:
+                    path.unlink()
+
+                    total_size -= (
+                        item["size"]
+                    )
+
+                    deleted += 1
+
+                    logger.info(
+                        "Storage limit cleanup "
+                        "deleted recording: %s",
+                        path,
+                    )
+
+                except OSError:
+                    logger.exception(
+                        "Unable to remove old "
+                        "recording: %s",
+                        path,
+                    )
+
+            self._remove_empty_directories()
+
+            if deleted:
+                logger.info(
+                    "Recording storage cleanup "
+                    "removed %s file(s).",
+                    deleted,
+                )
+
+            return deleted
+
+        except Exception:
+            logger.exception(
+                "Recording storage cleanup "
+                "failed."
+            )
+
+            return 0
+
+    def _remove_empty_directories(
+        self,
+    ) -> None:
+        directories = sorted(
+            (
+                path
+                for path
+                in self.recordings_dir.rglob(
+                    "*"
+                )
+                if path.is_dir()
+            ),
+            key=lambda path:
+                len(path.parts),
+            reverse=True,
+        )
+
+        for directory in directories:
+            try:
+                if not any(
+                    directory.iterdir()
+                ):
+                    directory.rmdir()
+
+            except OSError:
+                continue
+
     def _record_vehicle(
         self,
     ) -> None:
         output_path = None
+        recording_saved = False
 
         try:
             with self.lock:
@@ -271,30 +417,21 @@ class RecordingManager:
 
             command = [
                 "ffmpeg",
-
                 "-y",
-
                 "-rtsp_transport",
                 "tcp",
-
                 "-i",
                 rtsp_url,
-
                 "-t",
                 str(self.duration),
-
                 "-map",
                 "0:v:0",
-
                 "-map",
                 "0:a?",
-
                 "-c",
                 "copy",
-
                 "-movflags",
                 "+faststart",
-
                 str(output_path),
             ]
 
@@ -311,6 +448,7 @@ class RecordingManager:
                 logger.error(
                     "Vehicle recording failed."
                 )
+
                 return
 
             final_path = (
@@ -319,10 +457,7 @@ class RecordingManager:
                 )
             )
 
-            if (
-                final_path
-                != output_path
-            ):
+            if final_path != output_path:
                 try:
                     output_path.rename(
                         final_path
@@ -334,9 +469,11 @@ class RecordingManager:
 
                 except OSError as error:
                     logger.exception(
-                        "Recording rename error:",
+                        "Recording rename error: %s",
                         error,
                     )
+
+            recording_saved = True
 
             logger.info(
                 "Vehicle recording saved: %s",
@@ -345,7 +482,7 @@ class RecordingManager:
 
         except Exception as error:
             logger.exception(
-                "Recording error:",
+                "Recording error: %s",
                 error,
             )
 
@@ -357,6 +494,14 @@ class RecordingManager:
                     None
                 )
 
-                self.current_event_time = None
+                self.current_event_time = (
+                    None
+                )
+
                 self.current_plate = None
-                self.current_authorized = None
+                self.current_authorized = (
+                    None
+                )
+
+            if recording_saved:
+                self.enforce_storage_limit()

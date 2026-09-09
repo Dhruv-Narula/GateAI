@@ -791,12 +791,6 @@ def remove_family_member():
             url_for("auth.login")
         )
 
-    if username == current_user.username:
-        return (
-            "You cannot remove your own access.",
-            400,
-        )
-
     if current_user.role not in {
         "admin",
         "owner",

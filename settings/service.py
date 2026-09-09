@@ -18,7 +18,10 @@ class SettingsService:
         settings = {}
 
         settings["debug_mode"] = bool(
-            data.get("debug_mode", False)
+            data.get(
+                "debug_mode",
+                False,
+            )
         )
 
         settings["detection_attempts"] = (
@@ -123,6 +126,18 @@ class SettingsService:
             )
         )
 
+        settings[
+            "recording_max_storage_gb"
+        ] = self._number(
+            data.get(
+                "recording_max_storage_gb",
+                10.0,
+            ),
+            0.5,
+            1000.0,
+            "Maximum recording storage",
+        )
+
         relay_mode = str(
             data.get(
                 "relay_mode",
@@ -139,29 +154,37 @@ class SettingsService:
                 "'simulation' or 'gpio'."
             )
 
-        settings["relay_mode"] = relay_mode
+        settings["relay_mode"] = (
+            relay_mode
+        )
 
-        settings["vehicle_trigger_enabled"] = bool(
+        settings[
+            "vehicle_trigger_enabled"
+        ] = bool(
             data.get(
                 "vehicle_trigger_enabled",
                 True,
             )
         )
 
-        settings["reolink_poll_interval"] = (
-            self._number(
-                data.get(
-                    "reolink_poll_interval"
-                ),
-                0.5,
-                30.0,
-                "Reolink poll interval",
-            )
+        settings[
+            "reolink_poll_interval"
+        ] = self._number(
+            data.get(
+                "reolink_poll_interval"
+            ),
+            0.5,
+            30.0,
+            "Reolink poll interval",
         )
 
         if (
-            settings["success_confidence"]
-            < settings["minimum_confidence"]
+            settings[
+                "success_confidence"
+            ]
+            < settings[
+                "minimum_confidence"
+            ]
         ):
             raise ValueError(
                 "Success confidence cannot be "
@@ -181,6 +204,7 @@ class SettingsService:
     ) -> float:
         try:
             number = float(value)
+
         except (
             TypeError,
             ValueError,
@@ -206,6 +230,7 @@ class SettingsService:
     ) -> int:
         try:
             number = int(value)
+
         except (
             TypeError,
             ValueError,

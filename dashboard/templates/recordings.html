@@ -19,18 +19,42 @@ Browse vehicle recordings by date.
             </p>
         </div>
 
-        <button
-            id="refresh-recordings"
-            class="secondary-button"
-            type="button"
-        >
-            Refresh
-        </button>
+        <div class="recording-header-actions">
+
+            {% if current_user.role in ["admin", "owner"] %}
+            <label>
+                <input
+                    id="select-all-recordings"
+                    type="checkbox"
+                >
+                Select All
+            </label>
+
+            <button
+                id="delete-selected-recordings"
+                class="danger-button"
+                type="button"
+                disabled
+            >
+                Delete Selected
+            </button>
+            {% endif %}
+
+            <button
+                id="refresh-recordings"
+                class="secondary-button"
+                type="button"
+            >
+                Refresh
+            </button>
+
+        </div>
     </div>
 
     <div
         id="recordings-browser"
         class="recordings-browser"
+        data-can-delete="{% if current_user.role in ['admin', 'owner'] %}true{% else %}false{% endif %}"
     >
         Loading recordings...
     </div>
@@ -47,7 +71,7 @@ Browse vehicle recordings by date.
 ></script>
 
 <script
-    src="{{ url_for('static', filename='js/recordings.js') }}?v=2"
+    src="{{ url_for('static', filename='js/recordings.js') }}?v=3"
 ></script>
 
 {% endblock %}

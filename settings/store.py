@@ -13,6 +13,7 @@ DEFAULT_SETTINGS = {
 
     "recording_enabled": True,
     "recording_duration": 30,
+    "recording_max_storage_gb": 10.0,
 
     "relay_mode": "simulation",
     "gpio_pin": 17,

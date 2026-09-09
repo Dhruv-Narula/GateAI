@@ -13,6 +13,19 @@ def create_gate_blueprint(
 
     @gate_bp.post("/api/gate/open")
     def open_gate():
+        if not current_user.is_authenticated:
+            return {
+                "success": False,
+                "message": "Authentication required.",
+            }, 401
+
+        if current_user.family_id is None:
+            return {
+                "success": False,
+                "message":
+                    "You are not part of a GateAI system.",
+            }, 403
+
         triggered = (
             gate_controller.trigger_open(
                 source="dashboard"
@@ -26,11 +39,7 @@ def create_gate_blueprint(
                     "Gate trigger already active.",
             }, 409
 
-        username = getattr(
-            current_user,
-            "username",
-            "Unknown",
-        )
+        username = current_user.username
 
         history_service.record_detection(
             {

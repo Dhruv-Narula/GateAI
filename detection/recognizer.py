@@ -1,26 +1,32 @@
 from pathlib import Path
+import logging
 import re
 
 import cv2
 import numpy as np
 
-import logging
 from fast_plate_ocr import LicensePlateRecognizer
 
 from detection.plate_detector import PlateDetector
 
+
 logger = logging.getLogger(__name__)
+
 
 class PlateRecognizer:
     def __init__(self):
-        logger.info("Loading license plate OCR model...")
+        logger.info(
+            "Loading license plate OCR model..."
+        )
 
         self.recognizer = LicensePlateRecognizer(
             "cct-xs-v2-global-model",
             device="cpu",
         )
 
-        logger.info("License plate OCR model loaded.")
+        logger.info(
+            "License plate OCR model loaded."
+        )
 
         base_dir = (
             Path(__file__)
@@ -40,7 +46,9 @@ class PlateRecognizer:
         )
 
     @staticmethod
-    def clean_plate(text: str) -> str:
+    def clean_plate(
+        text: str,
+    ) -> str:
         return re.sub(
             r"[^A-Z0-9]",
             "",
@@ -68,8 +76,13 @@ class PlateRecognizer:
         )
 
     @staticmethod
-    def _is_dark_image(image) -> bool:
-        if image is None or image.size == 0:
+    def _is_dark_image(
+        image,
+    ) -> bool:
+        if (
+            image is None
+            or image.size == 0
+        ):
             return False
 
         gray = cv2.cvtColor(
@@ -84,8 +97,13 @@ class PlateRecognizer:
         return brightness < 110.0
 
     @staticmethod
-    def _plate_brightness(image) -> float:
-        if image is None or image.size == 0:
+    def _plate_brightness(
+        image,
+    ) -> float:
+        if (
+            image is None
+            or image.size == 0
+        ):
             return 0.0
 
         gray = cv2.cvtColor(
@@ -129,6 +147,22 @@ class PlateRecognizer:
         clahe = cv2.createCLAHE(
             clipLimit=2.0,
             tileGridSize=(8, 8),
+        )
+
+        enhanced_gray = clahe.apply(
+            gray
+        )
+
+        enhanced = cv2.cvtColor(
+            enhanced_gray,
+            cv2.COLOR_GRAY2BGR,
+        )
+
+        variants.append(
+            (
+                "clahe",
+                enhanced,
+            )
         )
 
         _, threshold = cv2.threshold(
@@ -188,27 +222,10 @@ class PlateRecognizer:
             )
         )
 
-        enhanced_gray = clahe.apply(
-            gray
-        )
-
-        enhanced = cv2.cvtColor(
-            enhanced_gray,
-            cv2.COLOR_GRAY2BGR,
-        )
-
-        variants.append(
-            (
-                "clahe",
-                enhanced,
-            )
-        )
-
         brightness = float(
             np.mean(gray)
         )
 
-        # Plate is very bright / washed out.
         if brightness > 180:
             darker = cv2.convertScaleAbs(
                 plate_crop,
@@ -236,7 +253,6 @@ class PlateRecognizer:
                 )
             )
 
-        # Plate is very dark.
         elif brightness < 70:
             brighter = cv2.convertScaleAbs(
                 plate_crop,
@@ -302,10 +318,11 @@ class PlateRecognizer:
 
         except Exception:
             logger.exception(
-            "Plate OCR error (%s)",
-            variant_name,
-        )
-        return None
+                "Plate OCR error (%s)",
+                variant_name,
+            )
+
+            return None
 
         plate = self.clean_plate(
             prediction.plate
@@ -320,13 +337,23 @@ class PlateRecognizer:
         if not plate:
             return None
 
+        logger.debug(
+            "OCR variant %s: %s %.3f",
+            variant_name,
+            plate,
+            confidence,
+        )
+
         return {
             "plate": plate,
             "confidence": confidence,
             "variant": variant_name,
         }
 
-    def recognize(self, image):
+    def recognize(
+        self,
+        image,
+    ):
         if image is None:
             return None
 
@@ -340,6 +367,7 @@ class PlateRecognizer:
             logger.debug(
                 "YOLO: no license plate detected."
             )
+
             return None
 
         plate_crop = detection["crop"]
@@ -350,8 +378,10 @@ class PlateRecognizer:
         ):
             return None
 
-        night_mode = self._is_dark_image(
-            image
+        night_mode = (
+            self._is_dark_image(
+                image
+            )
         )
 
         variants = (
@@ -363,7 +393,10 @@ class PlateRecognizer:
 
         best_result = None
 
-        for variant_name, variant_image in variants:
+        for (
+            variant_name,
+            variant_image,
+        ) in variants:
             result = self._run_ocr(
                 variant_image,
                 variant_name,
@@ -377,17 +410,17 @@ class PlateRecognizer:
                 continue
 
             current_normal_length = (
-                len(result["plate"]) == 7
+                len(result["plate"])
+                == 7
             )
 
             best_normal_length = (
                 len(
                     best_result["plate"]
-                ) == 7
+                )
+                == 7
             )
 
-            # Prefer a normal 7-character
-            # California-style plate result.
             if (
                 current_normal_length
                 and not best_normal_length
@@ -403,9 +436,15 @@ class PlateRecognizer:
                 best_result = result
 
         if best_result is None:
+            logger.debug(
+                "Plate detected, but OCR "
+                "returned no usable result."
+            )
+
             return None
 
         plate = best_result["plate"]
+
         confidence = (
             best_result["confidence"]
         )
@@ -427,11 +466,10 @@ class PlateRecognizer:
             "plate_crop": plate_crop,
             "text_crop": plate_crop,
             "box": detection["box"],
-            "detector_confidence": (
-                detection["confidence"]
-            ),
-            "ocr_variant": (
-                best_result["variant"]
-            ),
-            "night_mode": night_mode,
+            "detector_confidence":
+                detection["confidence"],
+            "ocr_variant":
+                best_result["variant"],
+            "night_mode":
+                night_mode,
         }

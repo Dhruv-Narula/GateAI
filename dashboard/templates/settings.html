@@ -37,18 +37,21 @@ Configure GateAI detection, recording, and camera automation.
         <div class="settings-grid">
 
             <label class="setting-row">
-                
-                <div class="setting-row">
-                <label for="debug-mode">
-                    Debug Mode
-                </label>
+                <div>
+                    <strong>Debug Mode</strong>
+                    <p>
+                        Enable testing and simulation
+                        features.
+                    </p>
+                </div>
 
                 <input
                     type="checkbox"
                     id="debug-mode"
                 >
-            </div>
+            </label>
 
+            <label class="setting-row">
                 <div>
                     <strong>Detection Attempts</strong>
                     <p>
@@ -146,8 +149,8 @@ Configure GateAI detection, recording, and camera automation.
                 <div>
                     <strong>Relay Mode</strong>
                     <p>
-                        Choose whether GateAI simulates the relay
-                        or uses Raspberry Pi GPIO.
+                        Choose whether GateAI simulates
+                        the relay or uses Raspberry Pi GPIO.
                     </p>
                 </div>
 
@@ -161,7 +164,7 @@ Configure GateAI detection, recording, and camera automation.
                     </option>
                 </select>
             </label>
-       
+
             <label class="setting-row">
                 <div>
                     <strong>GPIO Pin</strong>
@@ -264,6 +267,29 @@ Configure GateAI detection, recording, and camera automation.
                     step="5"
                     required
                 >
+            </label>
+
+            <label class="setting-row">
+                <div>
+                    <strong>Maximum Recording Storage</strong>
+                    <p>
+                        Maximum disk space GateAI may use
+                        for recordings. Oldest recordings
+                        are replaced first.
+                    </p>
+                </div>
+
+                <div>
+                    <input
+                        id="recording-max-storage-gb"
+                        type="number"
+                        min="0.5"
+                        max="1000"
+                        step="0.5"
+                        required
+                    >
+                    <span>GB</span>
+                </div>
             </label>
 
         </div>
@@ -373,7 +399,7 @@ Configure GateAI detection, recording, and camera automation.
 ></script>
 
 <script
-    src="{{ url_for('static', filename='js/settings.js') }}"
+    src="{{ url_for('static', filename='js/settings.js') }}?v=2"
 ></script>
 
 {% endblock %}

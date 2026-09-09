@@ -29,9 +29,10 @@ async function loadSettings() {
         "Loading configuration...";
 
     try {
-        const response = await fetch(
-            "/api/settings"
-        );
+        const response =
+            await fetch(
+                "/api/settings"
+            );
 
         const data =
             await response.json();
@@ -46,7 +47,9 @@ async function loadSettings() {
         const settings =
             data.settings;
 
-        document.getElementById("debug-mode").checked =
+        document.getElementById(
+            "debug-mode"
+        ).checked =
             settings.debug_mode;
 
         document.getElementById(
@@ -74,17 +77,25 @@ async function loadSettings() {
         ).value =
             settings.duplicate_cooldown;
 
-        document.getElementById("relay-mode").value =
-            data.settings.relay_mode;
+        document.getElementById(
+            "relay-mode"
+        ).value =
+            settings.relay_mode;
 
-        document.getElementById("gpio-pin").value =
-            data.settings.gpio_pin;
+        document.getElementById(
+            "gpio-pin"
+        ).value =
+            settings.gpio_pin;
 
-        document.getElementById("relay-active-high").checked =
-            data.settings.relay_active_high;
+        document.getElementById(
+            "relay-active-high"
+        ).checked =
+            settings.relay_active_high;
 
-        document.getElementById("relay-pulse-seconds").value =
-            data.settings.relay_pulse_seconds;
+        document.getElementById(
+            "relay-pulse-seconds"
+        ).value =
+            settings.relay_pulse_seconds;
 
         document.getElementById(
             "recording-enabled"
@@ -95,6 +106,11 @@ async function loadSettings() {
             "recording-duration"
         ).value =
             settings.recording_duration;
+
+        document.getElementById(
+            "recording-max-storage-gb"
+        ).value =
+            settings.recording_max_storage_gb;
 
         document.getElementById(
             "vehicle-trigger-enabled"
@@ -112,7 +128,7 @@ async function loadSettings() {
     } catch (error) {
         console.error(
             "Settings load failed:",
-            error,
+            error
         );
 
         statusText.textContent =
@@ -120,7 +136,7 @@ async function loadSettings() {
 
         GateAIUI.showToast(
             "Settings unavailable",
-            "GateAI could not load its configuration.",
+            "GateAI could not load its configuration."
         );
     }
 }
@@ -129,18 +145,13 @@ async function loadSettings() {
 settingsForm.addEventListener(
     "submit",
     async (event) => {
-        if (
-            event.submitter &&
-            event.submitter.id === "send-invite"
-        ) {
-            return;
-        }
-
         event.preventDefault();
 
         const payload = {
             debug_mode:
-            document.getElementById("debug-mode").checked,
+                document.getElementById(
+                    "debug-mode"
+                ).checked,
 
             detection_attempts:
                 Number(
@@ -213,6 +224,13 @@ settingsForm.addEventListener(
                     ).value
                 ),
 
+            recording_max_storage_gb:
+                Number(
+                    document.getElementById(
+                        "recording-max-storage-gb"
+                    ).value
+                ),
+
             vehicle_trigger_enabled:
                 document.getElementById(
                     "vehicle-trigger-enabled"
@@ -232,23 +250,30 @@ settingsForm.addEventListener(
             "Saving configuration...";
 
         try {
-            const response = await fetch(
-                "/api/settings",
-                {
-                    method: "PUT",
+            const response =
+                await fetch(
+                    "/api/settings",
+                    {
+                        method: "PUT",
 
-                    headers: {
-                        "Content-Type":
-                            "application/json",
-                        "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content,
-                    },
+                        headers: {
+                            "Content-Type":
+                                "application/json",
 
-                    body:
-                        JSON.stringify(
-                            payload
-                        ),
-                },
-            );
+                            "X-CSRFToken":
+                                document
+                                    .querySelector(
+                                        'meta[name="csrf-token"]'
+                                    )
+                                    .content,
+                        },
+
+                        body:
+                            JSON.stringify(
+                                payload
+                            ),
+                    }
+                );
 
             const data =
                 await response.json();
@@ -257,7 +282,7 @@ settingsForm.addEventListener(
                 GateAIUI.showToast(
                     "Settings not saved",
                     data.error ||
-                        "Invalid configuration.",
+                    "Invalid configuration."
                 );
 
                 statusText.textContent =
@@ -268,7 +293,7 @@ settingsForm.addEventListener(
 
             GateAIUI.showToast(
                 "Settings saved",
-                "GateAI configuration updated immediately.",
+                "GateAI configuration updated immediately."
             );
 
             statusText.textContent =
@@ -277,12 +302,12 @@ settingsForm.addEventListener(
         } catch (error) {
             console.error(
                 "Settings save failed:",
-                error,
+                error
             );
 
             GateAIUI.showToast(
                 "Settings not saved",
-                "GateAI could not update the configuration.",
+                "GateAI could not update the configuration."
             );
 
             statusText.textContent =
@@ -291,7 +316,7 @@ settingsForm.addEventListener(
         } finally {
             setSaving(false);
         }
-    },
+    }
 );
 
 

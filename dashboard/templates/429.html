@@ -1,13 +1,64 @@
-{% extends "base.html" %}
+<!DOCTYPE html>
+<html lang="en">
 
-{% block title %}Too Many Attempts - GateAI{% endblock %}
+<head>
+    <meta charset="UTF-8">
 
-{% block content %}
-<div class="card">
-    <h1>Too many attempts</h1>
-    <p>
-        You’ve tried to log in too many times.
-        Wait about a minute and try again.
-    </p>
-</div>
-{% endblock %}
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1"
+    >
+
+    <title>Too Many Attempts · GateAI</title>
+
+    <link
+        rel="stylesheet"
+        href="/static/css/style.css"
+    >
+</head>
+
+<body>
+
+<main class="login-page">
+
+    <div class="login-card">
+
+        <div class="login-brand">
+
+            <div class="brand-icon">
+                G
+            </div>
+
+            <div>
+
+                <div class="brand-name">
+                    GateAI
+                </div>
+
+                <div class="brand-subtitle">
+                    Access Control
+                </div>
+
+            </div>
+
+        </div>
+
+        <h1>Too many attempts</h1>
+
+        <p>
+            GateAI has temporarily limited
+            requests from this device.
+        </p>
+
+        <p>
+            Wait about a minute and
+            try again.
+        </p>
+
+    </div>
+
+</main>
+
+</body>
+
+</html>

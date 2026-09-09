@@ -33,6 +33,7 @@ data/password_resets.json
 data/settings.json
 data/schedules.json
 data/vehicles.json
+data/invites.json
 
 # Debug images
 images/debug_*.jpg

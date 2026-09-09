@@ -54,39 +54,61 @@ function renderHistory(records) {
             const isSchedule =
                 record.event_type === "schedule";
 
+            const isManualGate =
+                record.event_type === "manual_gate";
+
+            const isGateEvent =
+                isSchedule || isManualGate;
+
+
             const statusClass =
                 record.authorized
                     ? "status-authorized"
                     : "status-unauthorized";
 
-            const statusText = isSchedule
-                ? record.gate_action
-                : (
-                    record.authorized
-                        ? "Authorized"
-                        : "Unauthorized"
-                );
 
-            const plateCell = isSchedule
-                ? "—"
-                : escapeHtml(record.plate);
+            const statusText =
+                isGateEvent
+                    ? record.gate_action
+                    : (
+                        record.authorized
+                            ? "Authorized"
+                            : "Unauthorized"
+                    );
+
+
+            const plateCell =
+                isGateEvent
+                    ? "—"
+                    : escapeHtml(record.plate);
+
 
             const ownerCell =
-                escapeHtml(record.owner);
+                isManualGate
+                    ? "Manual"
+                    : escapeHtml(record.owner);
 
-            const vehicleCell = isSchedule
-                ? "Scheduled gate action"
-                : escapeHtml(record.vehicle);
 
-            const confidenceCell = isSchedule
-                ? "—"
-                : `${Number(
-                    record.confidence || 0
-                ).toFixed(1)}%`;
+            const vehicleCell =
+                isSchedule
+                    ? "Scheduled gate action"
+                    : isManualGate
+                        ? "Manual gate action"
+                        : escapeHtml(record.vehicle);
 
-            const renderedStatusClass = isSchedule
-                ? "status-neutral"
-                : statusClass;
+
+            const confidenceCell =
+                isGateEvent
+                    ? "—"
+                    : `${Number(
+                        record.confidence || 0
+                    ).toFixed(1)}%`;
+
+
+            const renderedStatusClass =
+                isGateEvent
+                    ? "status-neutral"
+                    : statusClass;
 
             return `
                 <tr>

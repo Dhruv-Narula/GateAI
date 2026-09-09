@@ -274,7 +274,12 @@ if (openGateButton) {
                         {
                             method: "POST",
                             headers: {
-                                "X-CSRFToken": document.querySelector('meta[name="csrf-token"]').content,
+                                "X-CSRFToken":
+                                    document
+                                        .querySelector(
+                                            'meta[name="csrf-token"]'
+                                        )
+                                        .content,
                             },
                         }
                     );
@@ -285,6 +290,7 @@ if (openGateButton) {
                 if (!response.ok) {
                     throw new Error(
                         data.message ||
+                        data.error ||
                         "Gate command failed."
                     );
                 }
@@ -292,15 +298,10 @@ if (openGateButton) {
                 openGateButton.textContent =
                     "Command Sent";
 
-                setTimeout(
-                    () => {
-                        openGateButton.textContent =
-                            originalText;
-
-                        openGateButton.disabled =
-                            false;
-                    },
-                    1500
+                GateAIUI.showToast(
+                    "Gate command sent",
+                    data.message ||
+                        "GateAI sent the open command successfully."
                 );
 
             } catch (error) {
@@ -312,6 +313,13 @@ if (openGateButton) {
                 openGateButton.textContent =
                     "Failed";
 
+                GateAIUI.showToast(
+                    "Gate command failed",
+                    error.message ||
+                        "Unable to send the gate command."
+                );
+
+            } finally {
                 setTimeout(
                     () => {
                         openGateButton.textContent =

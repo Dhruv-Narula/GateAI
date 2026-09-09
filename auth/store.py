@@ -165,11 +165,26 @@ class UserStore:
         # Never allow the final admin account to be deleted.
         user_data = data[username]
 
+        if user_data.get("role") == "owner":
+            raise ValueError(
+                "The system owner account cannot be deleted."
+            )
+
         if user_data.get("role") == "admin":
+            family_id = user_data.get(
+                "family_id"
+            )
+
             admin_count = sum(
                 1
                 for account in data.values()
-                if account.get("role") == "admin"
+                if (
+                    account.get("role")
+                    in {"admin", "owner"}
+                    and
+                    account.get("family_id")
+                    == family_id
+                )
             )
 
             if admin_count <= 1:
@@ -193,4 +208,106 @@ class UserStore:
             raise ValueError("User does not exist")
 
         data[username]["family_id"] = family_id
+        self._save(data)
+
+    def get_family_members(
+        self,
+        family_id: str,
+    ):
+        data = self._load()
+
+        members = []
+
+        for username, user_data in data.items():
+            if user_data.get("family_id") == family_id:
+                members.append(
+                    User(
+                        username=username,
+                        password_hash=user_data[
+                            "password_hash"
+                        ],
+                        role=user_data.get(
+                            "role",
+                            "user",
+                        ),
+                        email=user_data.get("email"),
+                        family_id=user_data.get(
+                            "family_id"
+                        ),
+                    )
+                )
+
+        return members
+
+
+    def remove_from_family(
+        self,
+        username: str,
+    ):
+        username = username.strip().lower()
+
+        data = self._load()
+
+        if username not in data:
+            raise ValueError(
+                "User does not exist."
+            )
+
+        data[username]["family_id"] = None
+
+        self._save(data)
+
+    def set_role(
+        self,
+        username: str,
+        role: str,
+    ):
+        username = username.strip().lower()
+
+        if role not in {
+            "admin",
+            "user",
+        }:
+            raise ValueError(
+                "Invalid role."
+            )
+
+        data = self._load()
+
+        if username not in data:
+            raise ValueError(
+                "User does not exist."
+            )
+
+        if data[username].get("role") == "owner":
+            raise ValueError(
+                "The system owner cannot be demoted."
+            )
+
+        if (
+            data[username].get("role") == "admin"
+            and role != "admin"
+        ):
+            family_id = data[username].get(
+                "family_id"
+            )
+
+            admin_count = sum(
+                1
+                for account in data.values()
+                if (
+                    account.get("role") in {"admin", "owner"}
+                    and account.get("family_id")
+                    == family_id
+                )
+            )
+
+            if admin_count <= 1:
+                raise ValueError(
+                    "The final administrator "
+                    "cannot be demoted."
+                )
+
+        data[username]["role"] = role
+
         self._save(data)

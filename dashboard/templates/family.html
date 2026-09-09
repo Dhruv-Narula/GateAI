@@ -1,0 +1,322 @@
+{% extends "base.html" %}
+
+{% block page_title %}
+Family Access
+{% endblock %}
+
+{% block page_subtitle %}
+Manage who can access this GateAI system.
+{% endblock %}
+
+{% block content %}
+
+<section class="panel">
+
+    <div class="panel-header">
+        <div>
+            <h2>Invite Someone</h2>
+
+            <p>
+                Send an invite to join
+                this GateAI system.
+            </p>
+        </div>
+    </div>
+
+    {% if current_user.role in ["admin", "owner"] %}
+
+        <form
+            method="POST"
+            action="{{ url_for('auth.create_invite') }}"
+        >
+            <input
+                type="hidden"
+                name="csrf_token"
+                value="{{ csrf_token() }}"
+            >
+
+            <label for="invite_email">
+                Email address
+            </label>
+
+            <input
+                id="invite_email"
+                name="email"
+                type="email"
+                autocomplete="email"
+                required
+            >
+
+            <button
+                type="submit"
+                class="primary-button"
+            >
+                Send Invite
+            </button>
+        </form>
+
+    {% else %}
+
+        <p>
+            Only an administrator can
+            send invites.
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+<section class="panel">
+
+    <div class="panel-header">
+        <div>
+            <h2>Current Members</h2>
+
+            <p>
+                People with access to
+                this GateAI system.
+            </p>
+        </div>
+    </div>
+
+    {% if family_members %}
+
+        {% for member in family_members %}
+
+            <div class="family-member-row">
+
+                <div class="family-member-info">
+
+                    <strong>
+                        {{ member.username }}
+                    </strong>
+
+                    {% if member.username == current_user.username %}
+                        <span class="family-you-label">
+                            You
+                        </span>
+                    {% endif %}
+
+                    {% if member.email %}
+
+                        <div class="family-member-email">
+                            {{ member.email }}
+                        </div>
+
+                    {% endif %}
+
+                    <div 
+                        class="family-member-role-badge
+                        family-role-{{ member.role}}"
+                    >
+                        {{ member.role|capitalize }}
+                    </div>
+
+                </div>
+
+                {% if
+                    current_user.role in ["admin", "owner"]
+                    and
+                    member.username != current_user.username
+                    and 
+                    member.role != "owner"
+                %}
+
+                    <div class="family-member-actions">
+
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'auth.update_family_role'
+                            ) }}"
+                        >
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ csrf_token() }}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="username"
+                                value="{{ member.username }}"
+                            >
+
+                            <select
+                                name="role"
+                                class="family-role-select"
+                                data-original="{{ member.role }}"
+                                onchange="
+                                    if (
+                                        confirm(
+                                            &quot;Change this member's role?&quot;
+                                        )
+                                    ) {
+                                        this.form.submit();
+                                    } else {
+                                        this.value =
+                                            this.dataset.original;
+                                    }
+                                "
+                            >
+                                <option
+                                    value="user"
+                                    {% if member.role == "user" %}
+                                        selected
+                                    {% endif %}
+                                >
+                                    User
+                                </option>
+
+                                <option
+                                    value="admin"
+                                    {% if member.role == "admin" %}
+                                        selected
+                                    {% endif %}
+                                >
+                                    Admin
+                                </option>
+                            </select>
+
+                        </form>
+
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'auth.remove_family_member'
+                            ) }}"
+                        >
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ csrf_token() }}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="username"
+                                value="{{ member.username }}"
+                            >
+
+                            <button
+                                type="submit"
+                                class="family-remove-button"
+                                onclick="return confirm(
+                                    'Remove this person from your GateAI system?'
+                                );"
+                            >
+                                Remove
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p>
+            No family members found.
+        </p>
+
+    {% endif %}
+
+</section>
+
+
+<section class="panel">
+
+    <div class="panel-header">
+        <div>
+            <h2>Pending Invites</h2>
+
+            <p>
+                Invites that have not
+                been accepted yet.
+            </p>
+        </div>
+    </div>
+
+    {% if pending_invites %}
+
+        {% for invite in pending_invites %}
+
+            <div class="family-member-row">
+
+                <div class="family-member-info">
+
+                    <strong>
+                        {{ invite.email }}
+                    </strong>
+
+                    <div class="family-member-email">
+                        Invited by
+                        {{ invite.created_by }}
+                    </div>
+
+                    <div class="family-member-role-label">
+                        Expires in
+                        {{ invite.expires_in }}
+                    </div>
+
+                </div>
+
+                {% if current_user.role in ["admin", "owner"] %}
+
+                    <div class="family-member-actions">
+
+                        <form
+                            method="POST"
+                            action="{{ url_for(
+                                'auth.revoke_invite'
+                            ) }}"
+                        >
+                            <input
+                                type="hidden"
+                                name="csrf_token"
+                                value="{{ csrf_token() }}"
+                            >
+
+                            <input
+                                type="hidden"
+                                name="token_hash"
+                                value="{{ invite.token_hash }}"
+                            >
+
+                            <button
+                                type="submit"
+                                class="family-remove-button"
+                                onclick="return confirm(
+                                    'Revoke this invite?'
+                                );"
+                            >
+                                Revoke
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                {% endif %}
+
+            </div>
+
+        {% endfor %}
+
+    {% else %}
+
+        <p>
+            No pending invites.
+        </p>
+
+    {% endif %}
+
+</section>
+
+{% endblock %}

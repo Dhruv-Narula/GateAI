@@ -1,5 +1,6 @@
 from flask import session
 
+from flask_login import current_user
 from werkzeug.security import generate_password_hash
 from urllib.parse import urljoin, urlparse
 from flask import request
@@ -80,12 +81,27 @@ def login():
                 remember=True,
             )
 
+            pending_invite_token = session.pop(
+                "pending_invite_token",
+                None,
+            )
+
+            if pending_invite_token:
+                return redirect(
+                    url_for(
+                        "auth.accept_invite",
+                        token=pending_invite_token,
+                    )
+                )
+
             next_page = request.args.get("next")
 
             if next_page and is_safe_url(next_page):
                 return redirect(next_page)
 
-            return redirect(url_for("dashboard.dashboard"))
+            return redirect(
+                url_for("dashboard.dashboard")
+            )
 
     return render_template(
         "login.html",
@@ -539,6 +555,443 @@ def join_family():
         return redirect(url_for("auth.login"))
 
     return render_template("join_family.html")
+
+@auth_bp.post("/create-invite")
+@limiter.limit(
+    "5 per minute",
+    methods=["POST"],
+)
+def create_invite():
+    current_app.logger.info("CREATE INVITE ROUTE HIT")
+    if not current_user.is_authenticated:
+        return redirect(
+            url_for("auth.login")
+        )
+
+    if current_user.role not in {
+        "admin",
+        "owner",
+    }:
+        return (
+            "Administrator access required.",
+            403,
+        )
+
+    if current_user.family_id is None:
+        return (
+            "Your account is not connected "
+            "to a GateAI system.",
+            400,
+        )
+
+    email = request.form.get(
+        "email",
+        "",
+    ).strip().lower()
+
+    if not email:
+        return (
+            "Email address is required.",
+            400,
+        )
+
+    invite_store = (
+        current_app.extensions[
+            "invite_store"
+        ]
+    )
+
+    email_service = (
+        current_app.extensions[
+            "email_service"
+        ]
+    )
+
+    token = invite_store.create_invite(
+        family_id=current_user.family_id,
+        created_by=current_user.username,
+        email=email,
+        expires_hours=24,
+    )
+
+    invite_url = url_for(
+        "auth.accept_invite",
+        token=token,
+        _external=True,
+    )
+
+    try:
+        current_app.logger.info(
+            "About to send GateAI invite to %s",
+            email,
+        )
+
+        email_service.send_family_invite(
+            email=email,
+            invite_url=invite_url,
+            invited_by=current_user.username,
+            expires_hours=24,
+        )
+
+        current_app.logger.info(
+            "GateAI invite email send completed"
+        )
+
+    except Exception:
+        current_app.logger.exception(
+            "Invite email failed"
+        )
+
+        return (
+            "Unable to send invite email right now.",
+            500,
+        )
+
+    return render_template(
+        "invite_created.html",
+        invite_email=email,
+    )
+
+@auth_bp.get("/invite/<token>")
+def accept_invite(token):
+    invite_store = (
+        current_app.extensions[
+            "invite_store"
+        ]
+    )
+
+    invite = invite_store.get_invite(
+        token
+    )
+
+    if invite is None:
+        return render_template(
+            "invite_invalid.html"
+        ), 400
+
+    if not current_user.is_authenticated:
+        session["pending_invite_token"] = token
+
+        return redirect(
+            url_for("auth.login")
+        )
+
+    invited_email = (
+        invite.get(
+            "email",
+            ""
+        )
+        .strip()
+        .lower()
+    )
+
+    account_email = (
+        current_user.email or ""
+    ).strip().lower()
+
+    if account_email != invited_email:
+        return (
+            "This invite was sent to a "
+            "different email address.",
+            403,
+        )
+
+    if current_user.family_id is not None:
+        return (
+            "This account already belongs "
+            "to a GateAI system.",
+            400,
+        )
+
+    return render_template(
+        "accept_invite.html",
+        token=token,
+        invited_by=invite["created_by"],
+    )
+
+
+@auth_bp.post("/invite/<token>/accept")
+def confirm_invite(token):
+    invite_store = (
+        current_app.extensions[
+            "invite_store"
+        ]
+    )
+
+    invite = invite_store.get_invite(
+        token
+    )
+
+    if invite is None:
+        return render_template(
+            "invite_invalid.html"
+        ), 400
+
+    if not current_user.is_authenticated:
+        return redirect(
+            url_for("auth.login")
+        )
+
+    invited_email = (
+        invite.get(
+            "email",
+            ""
+        )
+        .strip()
+        .lower()
+    )
+
+    account_email = (
+        current_user.email or ""
+    ).strip().lower()
+
+    if account_email != invited_email:
+        return (
+            "This invite was sent to a "
+            "different email address.",
+            403,
+        )
+
+    if current_user.family_id is not None:
+        return (
+            "This account already belongs "
+            "to a GateAI system.",
+            400,
+        )
+
+    user_store = (
+        current_app.extensions[
+            "user_store"
+        ]
+    )
+
+    consumed = invite_store.consume_invite(
+        token=token,
+        username=current_user.username,
+    )
+
+    if consumed is None:
+        return render_template(
+            "invite_invalid.html"
+        ), 400
+
+    user_store.set_family(
+        username=current_user.username,
+        family_id=consumed["family_id"],
+    )
+
+    return redirect(
+        url_for("dashboard.dashboard")
+    )
+
+@auth_bp.post("/remove-family-member")
+def remove_family_member():
+    if not current_user.is_authenticated:
+        return redirect(
+            url_for("auth.login")
+        )
+
+    if username == current_user.username:
+        return (
+            "You cannot remove your own access.",
+            400,
+        )
+
+    if current_user.role not in {
+        "admin",
+        "owner",
+    }:
+        return (
+            "Administrator access required.",
+            403,
+        )
+
+    username = request.form.get(
+        "username",
+        "",
+    ).strip().lower()
+
+    if not username:
+        return (
+            "Username is required.",
+            400,
+        )
+
+    if username == current_user.username:
+        return (
+            "You cannot remove your own access.",
+            400,
+        )
+
+    user_store = (
+        current_app.extensions[
+            "user_store"
+        ]
+    )
+
+    member = user_store.get_user(
+        username
+    )
+
+    if member is None:
+        return (
+            "User does not exist.",
+            404,
+        )
+
+    if member.role == "owner":
+        return (
+            "The system owner cannot be removed.",
+            400,
+        )
+
+    if (
+        member.family_id
+        != current_user.family_id
+    ):
+        return (
+            "That user is not part of "
+            "your GateAI system.",
+            403,
+        )
+
+    user_store.remove_from_family(
+        username
+    )
+
+    return redirect(
+        url_for("dashboard.settings")
+    )
+
+@auth_bp.post("/revoke-invite")
+def revoke_invite():
+    if not current_user.is_authenticated:
+        return redirect(
+            url_for("auth.login")
+        )
+
+    if current_user.role not in {
+        "admin",
+        "owner",
+    }:
+        return (
+            "Administrator access required.",
+            403,
+        )
+
+    token_hash = request.form.get(
+        "token_hash",
+        "",
+    ).strip()
+
+    if not token_hash:
+        return (
+            "Invite is required.",
+            400,
+        )
+
+    invite_store = current_app.extensions[
+        "invite_store"
+    ]
+
+    invite = invite_store.get_pending_invites(
+        current_user.family_id
+    )
+
+    matching_invite = next(
+        (
+            item
+            for item in invite
+            if item["token_hash"] == token_hash
+        ),
+        None,
+    )
+
+    if matching_invite is None:
+        return (
+            "Invite not found.",
+            404,
+        )
+
+    invite_store.revoke_invite(
+        token_hash
+    )
+
+    return redirect(
+        url_for("dashboard.family")
+    )
+
+@auth_bp.post("/update-family-role")
+def update_family_role():
+    if not current_user.is_authenticated:
+        return redirect(
+            url_for("auth.login")
+        )
+
+    if current_user.role not in {
+         "admin",
+         "owner",
+    }:
+        return (
+            "Administrator access required.",
+            403,
+        )
+
+    username = request.form.get(
+        "username",
+        "",
+    ).strip().lower()
+
+    role = request.form.get(
+        "role",
+        "",
+    ).strip().lower()
+
+    if username == current_user.username:
+        return (
+            "You cannot change your own role.",
+            400,
+        )
+
+    user_store = current_app.extensions[
+        "user_store"
+    ]
+
+    member = user_store.get_user(
+        username
+    )
+
+    if member is None:
+        return (
+            "User does not exist.",
+            404,
+        )
+
+    if (
+        member.family_id
+        != current_user.family_id
+    ):
+        return (
+            "That user is not part of "
+            "your GateAI system.",
+            403,
+        )
+
+    try:
+        user_store.set_role(
+            username,
+            role,
+        )
+
+    except ValueError as error:
+        return (
+            str(error),
+            400,
+        )
+
+    return redirect(
+        url_for("dashboard.family")
+    )
 
 @auth_bp.route(
     "/logout",

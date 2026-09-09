@@ -1829,3 +1829,424 @@ button {
 .danger-button:hover {
     background: #b12b2b;
 }
+
+.family-member-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+
+    padding: 16px 0;
+
+    border-bottom:
+        1px solid
+        var(--border-color);
+}
+
+
+.family-member-info {
+    min-width: 0;
+}
+
+
+.family-member-email,
+
+
+.family-member-actions {
+    display: flex;
+    align-items: center;
+
+    gap: 10px;
+
+    flex-shrink: 0;
+}
+
+
+.family-role-select {
+    min-width: 100px;
+
+    padding: 7px 10px;
+
+    border-radius: 8px;
+
+    font-size: 13px;
+}
+
+
+.family-remove-button {
+    padding: 7px 12px;
+
+    border: 1px solid
+        var(--danger);
+
+    border-radius: 8px;
+
+    background: transparent;
+
+    color: var(--danger);
+
+    font-size: 13px;
+
+    cursor: pointer;
+}
+
+.family-role-badge {
+    display: inline-block;
+
+    margin-top: 6px;
+
+    padding: 4px 8px;
+
+    border-radius: 999px;
+
+    font-size: 12px;
+    font-weight: 600;
+
+    background: var(--surface-secondary);
+    color: var(--text-muted);
+}
+
+
+.family-role-owner {
+    font-weight: 700;
+}
+
+
+.family-role-admin {
+    font-weight: 600;
+}
+
+
+.family-role-user {
+    font-weight: 500;
+}
+
+.family-you-label {
+    margin-left: 6px;
+    font-size: 12px;
+    color: var(--text-muted);
+}
+
+
+/* =========================
+   GateAI Mobile Side Menu
+   ========================= */
+
+.mobile-menu-button,
+.mobile-menu-drawer,
+.mobile-menu-overlay {
+    display: none;
+}
+
+.topbar-left {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+}
+
+
+@media (max-width: 768px) {
+
+    body {
+        padding-bottom: 0;
+    }
+
+
+    .mobile-bottom-nav,
+    .mobile-more-menu {
+        display: none !important;
+    }
+
+
+    .topbar {
+        min-height: 76px;
+        padding:
+            14px
+            16px;
+    }
+
+
+    .topbar-left {
+        min-width: 0;
+        flex: 1;
+    }
+
+
+    .topbar-left > div {
+        min-width: 0;
+    }
+
+
+    .topbar h1 {
+        font-size: 24px;
+    }
+
+
+    .mobile-menu-button {
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        padding: 0;
+
+        border:
+            1px solid
+            var(--border);
+
+        border-radius: 11px;
+
+        background:
+            var(--surface);
+
+        color:
+            var(--text);
+
+        font-size: 24px;
+        line-height: 1;
+
+        cursor: pointer;
+    }
+
+
+    .mobile-menu-button:active {
+        background:
+            var(--surface-light);
+    }
+
+
+    .mobile-menu-overlay {
+        position: fixed;
+        inset: 0;
+
+        z-index: 1190;
+
+        background:
+            rgba(
+                0,
+                0,
+                0,
+                0.58
+            );
+
+        opacity: 0;
+        visibility: hidden;
+
+        transition:
+            opacity 180ms ease,
+            visibility 180ms ease;
+    }
+
+
+    .mobile-menu-overlay.open {
+        display: block;
+        opacity: 1;
+        visibility: visible;
+    }
+
+
+    .mobile-menu-drawer {
+        position: fixed;
+
+        top: 0;
+        bottom: 0;
+        left: 0;
+
+        z-index: 1200;
+
+        width: min(
+            82vw,
+            310px
+        );
+
+        display: flex;
+        flex-direction: column;
+
+        padding:
+            calc(
+                18px
+                + env(safe-area-inset-top)
+            )
+            16px
+            calc(
+                18px
+                + env(safe-area-inset-bottom)
+            );
+
+        background:
+            rgba(
+                13,
+                19,
+                27,
+                0.99
+            );
+
+        border-right:
+            1px solid
+            var(--border);
+
+        transform:
+            translateX(-105%);
+
+        transition:
+            transform 220ms ease;
+
+        overflow-y: auto;
+    }
+
+
+    .mobile-menu-drawer.open {
+        transform:
+            translateX(0);
+    }
+
+
+    .mobile-menu-header {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+
+        gap: 12px;
+
+        margin-bottom: 10px;
+    }
+
+
+    .mobile-menu-header .brand {
+        padding:
+            0
+            0
+            18px;
+    }
+
+
+    .mobile-menu-header .brand-name {
+        display: block;
+        font-size: 18px;
+    }
+
+
+    .mobile-menu-header .brand-subtitle {
+        display: block;
+        font-size: 12px;
+    }
+
+
+    .mobile-menu-close {
+        width: 44px;
+        height: 44px;
+        flex: 0 0 44px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        padding: 0;
+
+        border: 0;
+
+        border-radius: 10px;
+
+        background:
+            transparent;
+
+        color:
+            var(--muted);
+
+        font-size: 32px;
+        line-height: 1;
+
+        cursor: pointer;
+    }
+
+
+    .mobile-menu-close:active {
+        background:
+            var(--surface-light);
+
+        color:
+            var(--text);
+    }
+
+
+    .mobile-menu-navigation {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+
+    .mobile-menu-navigation .nav-item {
+        justify-content: flex-start;
+
+        padding:
+            13px
+            14px;
+
+        font-size: 15px;
+    }
+
+
+    .mobile-menu-navigation
+    .nav-item:not(.active) {
+        font-size: 15px;
+    }
+
+
+    .mobile-menu-navigation
+    .nav-item.active {
+        font-size: 15px;
+    }
+
+
+    .mobile-menu-navigation
+    .nav-icon {
+        width: 24px;
+
+        font-size: 18px;
+    }
+
+
+    .mobile-menu-footer {
+        margin-top: auto;
+
+        display: flex;
+        align-items: center;
+
+        gap: 10px;
+
+        padding: 14px;
+
+        background:
+            var(--surface);
+
+        border:
+            1px solid
+            var(--border);
+
+        border-radius: 12px;
+    }
+
+
+    .mobile-menu-footer
+    .user-footer-info {
+        min-width: 0;
+        flex: 1;
+    }
+
+
+    .mobile-menu-footer
+    .connection-title,
+    .mobile-menu-footer
+    .connection-subtitle {
+        display: block;
+    }
+
+
+    .mobile-menu-footer form {
+        margin: 0;
+    }
+}

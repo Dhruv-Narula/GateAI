@@ -129,6 +129,13 @@ async function loadSettings() {
 settingsForm.addEventListener(
     "submit",
     async (event) => {
+        if (
+            event.submitter &&
+            event.submitter.id === "send-invite"
+        ) {
+            return;
+        }
+
         event.preventDefault();
 
         const payload = {

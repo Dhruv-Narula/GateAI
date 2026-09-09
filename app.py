@@ -28,6 +28,8 @@ from flask_login import (
     current_user,
 )
 
+from auth.invite_store import InviteStore
+
 from auth.reset_store import PasswordResetStore
 from auth.email_service import EmailService
 
@@ -149,9 +151,19 @@ def create_app():
         "password_reset_store"
     ] = password_reset_store
 
+    invite_store = InviteStore(
+        BASE_DIR / "data" / "invites.json"
+    )
+
+    app.extensions["invite_store"] = invite_store
+
     @app.errorhandler(429)
     def ratelimit_handler(error):
         return render_template("429.html"), 429
+
+    @app.errorhandler(405)
+    def method_not_allowed_handler(error):
+        return render_template("405.html"), 405
 
     @login_manager.user_loader
     def load_user(username):
@@ -166,6 +178,8 @@ def create_app():
             "auth.register",
             "auth.no_family",
             "auth.join_family",
+            "auth.accept_invite",
+            "auth.confirm_invite",
             "auth.forgot_password",
             "auth.verify_reset_code",
             "auth.resend_reset_code",
@@ -181,6 +195,7 @@ def create_app():
                 "auth.logout",
                 "auth.delete_account",
                 "auth.join_family",
+                "auth.accept_invite",
                 "static",
             }
 

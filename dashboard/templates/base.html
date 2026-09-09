@@ -1,18 +1,28 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
-    <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta
+        name="csrf-token"
+        content="{{ csrf_token() }}"
+    >
+
     <meta charset="UTF-8">
+
     <meta
         name="viewport"
         content="width=device-width, initial-scale=1.0"
     >
-    <title>{% block title %}GateAI{% endblock %}</title>
+
+    <title>
+        {% block title %}GateAI{% endblock %}
+    </title>
 
     <link
         rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css') }}?v=mobile3"
+        href="{{ url_for('static', filename='css/style.css') }}?v=mobile4"
     >
+
     <link
         rel="manifest"
         href="/static/manifest.json"
@@ -44,141 +54,122 @@
     >
 </head>
 
-<div
-    id="mobile-more-menu"
-    class="mobile-more-menu"
->
-    <div class="mobile-more-sheet">
-        <div class="mobile-more-handle"></div>
-
-        <a href="{{ url_for('dashboard.history') }}">
-            History
-        </a>
-
-        <a href="{{ url_for('dashboard.schedules') }}">
-            Schedules
-        </a>
-
-        <a href="{{ url_for('dashboard.settings') }}">
-            Settings
-        </a>
-
-        <form
-            action="{{ url_for('auth.logout') }}"
-            method="POST"
-        >
-            <input
-                type="hidden"
-                name="csrf_token"
-                value="{{ csrf_token() }}"
-            >
-
-            <button
-                type="submit"
-                class="mobile-logout-link"
-            >
-                Log Out
-            </button>
-        </form>
-    </div>
-</div>
-
-<script>
-    const moreButton =
-        document.getElementById(
-            "mobile-more-button"
-        );
-
-    const moreMenu =
-        document.getElementById(
-            "mobile-more-menu"
-        );
-
-    if (moreButton && moreMenu) {
-        moreButton.addEventListener(
-            "click",
-            () => {
-                moreMenu.classList.toggle(
-                    "open"
-                );
-            }
-        );
-
-        moreMenu.addEventListener(
-            "click",
-            (event) => {
-                if (event.target === moreMenu) {
-                    moreMenu.classList.remove(
-                        "open"
-                    );
-                }
-            }
-        );
-    }
-</script>
-
 <body>
+
     <aside class="sidebar">
         <div class="brand">
-            <div class="brand-icon">G</div>
+            <div class="brand-icon">
+                G
+            </div>
 
             <div>
-                <div class="brand-name">GateAI</div>
-                <div class="brand-subtitle">Access Control</div>
+                <div class="brand-name">
+                    GateAI
+                </div>
+
+                <div class="brand-subtitle">
+                    Access Control
+                </div>
             </div>
         </div>
 
         <nav class="navigation">
+
             <a
                 href="{{ url_for('dashboard.dashboard') }}"
                 class="nav-item {% if active_page == 'dashboard' %}active{% endif %}"
             >
-                <span class="nav-icon">⌂</span>
-                <span>Dashboard</span>
+                <span class="nav-icon">
+                    ⌂
+                </span>
+
+                <span>
+                    Dashboard
+                </span>
             </a>
 
             <a
                 href="{{ url_for('dashboard.cameras') }}"
                 class="nav-item {% if active_page == 'cameras' %}active{% endif %}"
             >
-                <span class="nav-icon">◉</span>
-                <span>Cameras</span>
+                <span class="nav-icon">
+                    ◉
+                </span>
+
+                <span>
+                    Cameras
+                </span>
             </a>
 
             <a
                 href="{{ url_for('dashboard.vehicles') }}"
                 class="nav-item {% if active_page == 'vehicles' %}active{% endif %}"
             >
-                <span class="nav-icon">◆</span>
-                <span>Vehicles</span>
+                <span class="nav-icon">
+                    ◆
+                </span>
+
+                <span>
+                    Vehicles
+                </span>
             </a>
 
             <a
                 href="{{ url_for('dashboard.history') }}"
                 class="nav-item {% if active_page == 'history' %}active{% endif %}"
             >
-                <span class="nav-icon">≡</span>
-                <span>History</span>
+                <span class="nav-icon">
+                    ≡
+                </span>
+
+                <span>
+                    History
+                </span>
             </a>
 
             <a
                 href="{{ url_for('dashboard.schedules') }}"
                 class="nav-item {% if active_page == 'schedules' %}active{% endif %}"
             >
-                <span class="nav-icon">◷</span>
-                <span>Schedules</span>
+                <span class="nav-icon">
+                    ◷
+                </span>
+
+                <span>
+                    Schedules
+                </span>
+            </a>
+
+            <a
+                href="{{ url_for('dashboard.family') }}"
+                class="nav-item {% if active_page == 'family' %}active{% endif %}"
+            >
+                <span class="nav-icon">
+                    ♙♙
+                </span>
+
+                <span>
+                    Family Access
+                </span>
             </a>
 
             <a
                 href="{{ url_for('dashboard.settings') }}"
                 class="nav-item {% if active_page == 'settings' %}active{% endif %}"
             >
-                <span class="nav-icon">⚙</span>
-                <span>Settings</span>
+                <span class="nav-icon">
+                    ⚙
+                </span>
+
+                <span>
+                    Settings
+                </span>
             </a>
+
         </nav>
 
         <div class="sidebar-footer user-footer">
+
             <div class="user-avatar">
                 {% if current_user.is_authenticated %}
                     {{ current_user.username[0]|upper }}
@@ -186,6 +177,7 @@
             </div>
 
             <div class="user-footer-info">
+
                 <div class="connection-title">
                     {{ current_user.username }}
                 </div>
@@ -193,6 +185,7 @@
                 <div class="connection-subtitle">
                     {{ current_user.role|title }}
                 </div>
+
             </div>
 
             <form
@@ -213,70 +206,275 @@
                     ↪
                 </button>
             </form>
+
         </div>
     </aside>
 
-    <div class="app-shell">
-        <header class="topbar">
-            <div>
-                <h1>{% block page_title %}GateAI{% endblock %}</h1>
-                <p>{% block page_subtitle %}{% endblock %}</p>
+
+    <div
+        id="mobile-menu-overlay"
+        class="mobile-menu-overlay"
+    ></div>
+
+
+    <aside
+        id="mobile-menu-drawer"
+        class="mobile-menu-drawer"
+        aria-hidden="true"
+    >
+
+        <div class="mobile-menu-header">
+
+            <div class="brand">
+
+                <div class="brand-icon">
+                    G
+                </div>
+
+                <div>
+
+                    <div class="brand-name">
+                        GateAI
+                    </div>
+
+                    <div class="brand-subtitle">
+                        Access Control
+                    </div>
+
+                </div>
+
             </div>
 
+            <button
+                id="mobile-menu-close"
+                class="mobile-menu-close"
+                type="button"
+                aria-label="Close navigation"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <nav class="mobile-menu-navigation">
+
+            <a
+                href="{{ url_for('dashboard.dashboard') }}"
+                class="nav-item {% if active_page == 'dashboard' %}active{% endif %}"
+            >
+                <span class="nav-icon">
+                    ⌂
+                </span>
+
+                <span>
+                    Dashboard
+                </span>
+            </a>
+
+            <a
+                href="{{ url_for('dashboard.cameras') }}"
+                class="nav-item {% if active_page == 'cameras' %}active{% endif %}"
+            >
+                <span class="nav-icon">
+                    ◉
+                </span>
+
+                <span>
+                    Cameras
+                </span>
+            </a>
+
+            <a
+                href="{{ url_for('dashboard.vehicles') }}"
+                class="nav-item {% if active_page == 'vehicles' %}active{% endif %}"
+            >
+                <span class="nav-icon">
+                    ◆
+                </span>
+
+                <span>
+                    Vehicles
+                </span>
+            </a>
+
+            <a
+                href="{{ url_for('dashboard.history') }}"
+                class="nav-item {% if active_page == 'history' %}active{% endif %}"
+            >
+                <span class="nav-icon">
+                    ≡
+                </span>
+
+                <span>
+                    History
+                </span>
+            </a>
+
+            <a
+                href="{{ url_for('dashboard.schedules') }}"
+                class="nav-item {% if active_page == 'schedules' %}active{% endif %}"
+            >
+                <span class="nav-icon">
+                    ◷
+                </span>
+
+                <span>
+                    Schedules
+                </span>
+            </a>
+
+            <a
+                href="{{ url_for('dashboard.family') }}"
+                class="nav-item {% if active_page == 'family' %}active{% endif %}"
+            >
+                <span class="nav-icon">
+                    ♙♙
+                </span>
+
+                <span>
+                    Family Access
+                </span>
+            </a>
+
+            <a
+                href="{{ url_for('dashboard.settings') }}"
+                class="nav-item {% if active_page == 'settings' %}active{% endif %}"
+            >
+                <span class="nav-icon">
+                    ⚙
+                </span>
+
+                <span>
+                    Settings
+                </span>
+            </a>
+
+        </nav>
+
+
+        <div class="mobile-menu-footer">
+
+            <div class="user-avatar">
+                {% if current_user.is_authenticated %}
+                    {{ current_user.username[0]|upper }}
+                {% endif %}
+            </div>
+
+            <div class="user-footer-info">
+
+                <div class="connection-title">
+                    {{ current_user.username }}
+                </div>
+
+                <div class="connection-subtitle">
+                    {{ current_user.role|title }}
+                </div>
+
+            </div>
+
+            <form
+                action="{{ url_for('auth.logout') }}"
+                method="POST"
+            >
+                <input
+                    type="hidden"
+                    name="csrf_token"
+                    value="{{ csrf_token() }}"
+                >
+
+                <button
+                    type="submit"
+                    class="logout-button"
+                    title="Log out"
+                >
+                    ↪
+                </button>
+            </form>
+
+        </div>
+
+    </aside>
+
+
+    <div class="app-shell">
+
+        <header class="topbar">
+
+            <div class="topbar-left">
+
+                <button
+                    id="mobile-menu-button"
+                    class="mobile-menu-button"
+                    type="button"
+                    aria-label="Open navigation"
+                    aria-expanded="false"
+                >
+                    ☰
+                </button>
+
+                <div>
+
+                    <h1>
+                        {% block page_title %}
+                            GateAI
+                        {% endblock %}
+                    </h1>
+
+                    <p>
+                        {% block page_subtitle %}
+                        {% endblock %}
+                    </p>
+
+                </div>
+
+            </div>
+
+
             <div class="topbar-right">
+
                 <div class="system-online">
                     <span class="pulse-dot"></span>
                     System Online
                 </div>
 
-                <div id="current-time" class="clock">--:--:--</div>
+                <div
+                    id="current-time"
+                    class="clock"
+                >
+                    --:--:--
+                </div>
+
             </div>
+
         </header>
 
+
         <main class="main-content">
-            {% block content %}{% endblock %}
+            {% block content %}
+            {% endblock %}
         </main>
+
     </div>
 
-    <div id="toast" class="toast">
-        <div id="toast-title" class="toast-title"></div>
-        <div id="toast-message" class="toast-message"></div>
+
+    <div
+        id="toast"
+        class="toast"
+    >
+
+        <div
+            id="toast-title"
+            class="toast-title"
+        ></div>
+
+        <div
+            id="toast-message"
+            class="toast-message"
+        ></div>
+
     </div>
 
-    <nav class="mobile-bottom-nav">
-        <a
-            href="{{ url_for('dashboard.dashboard') }}"
-            class="mobile-nav-item {% if active_page == 'dashboard' %}active{% endif %}"
-        >
-            <span class="mobile-nav-icon">⌂</span>
-            <span>Home</span>
-        </a>
-
-        <a
-            href="{{ url_for('dashboard.cameras') }}"
-            class="mobile-nav-item {% if active_page == 'cameras' %}active{% endif %}"
-        >
-            <span class="mobile-nav-icon">◉</span>
-            <span>Camera</span>
-        </a>
-
-        <a
-            href="{{ url_for('dashboard.vehicles') }}"
-            class="mobile-nav-item {% if active_page == 'vehicles' %}active{% endif %}"
-        >
-            <span class="mobile-nav-icon">◆</span>
-            <span>Vehicles</span>
-        </a>
-
-        <button
-            id="mobile-more-button"
-            class="mobile-nav-item mobile-more-button"
-            type="button"
-        >
-            <span class="mobile-nav-icon">≡</span>
-            <span>More</span>
-        </button>
-    </nav>
 
     <script
         src="{{ url_for('static', filename='js/socket.io.min.js') }}"
@@ -286,9 +484,127 @@
         src="{{ url_for('static', filename='js/ui.js') }}"
     ></script>
 
-    {% block scripts %}{% endblock %}
+
+    {% block scripts %}
+    {% endblock %}
+
 
     <script>
+        const mobileMenuButton =
+            document.getElementById(
+                "mobile-menu-button"
+            );
+
+        const mobileMenuDrawer =
+            document.getElementById(
+                "mobile-menu-drawer"
+            );
+
+        const mobileMenuOverlay =
+            document.getElementById(
+                "mobile-menu-overlay"
+            );
+
+        const mobileMenuClose =
+            document.getElementById(
+                "mobile-menu-close"
+            );
+
+
+        function openMobileMenu() {
+            if (
+                !mobileMenuDrawer ||
+                !mobileMenuOverlay
+            ) {
+                return;
+            }
+
+            mobileMenuDrawer.classList.add(
+                "open"
+            );
+
+            mobileMenuOverlay.classList.add(
+                "open"
+            );
+
+            mobileMenuDrawer.setAttribute(
+                "aria-hidden",
+                "false"
+            );
+
+            if (mobileMenuButton) {
+                mobileMenuButton.setAttribute(
+                    "aria-expanded",
+                    "true"
+                );
+            }
+        }
+
+
+        function closeMobileMenu() {
+            if (
+                !mobileMenuDrawer ||
+                !mobileMenuOverlay
+            ) {
+                return;
+            }
+
+            mobileMenuDrawer.classList.remove(
+                "open"
+            );
+
+            mobileMenuOverlay.classList.remove(
+                "open"
+            );
+
+            mobileMenuDrawer.setAttribute(
+                "aria-hidden",
+                "true"
+            );
+
+            if (mobileMenuButton) {
+                mobileMenuButton.setAttribute(
+                    "aria-expanded",
+                    "false"
+                );
+            }
+        }
+
+
+        if (mobileMenuButton) {
+            mobileMenuButton.addEventListener(
+                "click",
+                openMobileMenu
+            );
+        }
+
+
+        if (mobileMenuClose) {
+            mobileMenuClose.addEventListener(
+                "click",
+                closeMobileMenu
+            );
+        }
+
+
+        if (mobileMenuOverlay) {
+            mobileMenuOverlay.addEventListener(
+                "click",
+                closeMobileMenu
+            );
+        }
+
+
+        document.addEventListener(
+            "keydown",
+            (event) => {
+                if (event.key === "Escape") {
+                    closeMobileMenu();
+                }
+            }
+        );
+
+
         if ("serviceWorker" in navigator) {
             window.addEventListener(
                 "load",
@@ -300,5 +616,6 @@
             );
         }
     </script>
+
 </body>
 </html>

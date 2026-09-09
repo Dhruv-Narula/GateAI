@@ -50,6 +50,13 @@
             Join a Family
         </a>
 
+        <a
+            href="{{ url_for('auth.delete_account') }}"
+            class="danger-button"
+        >
+            Delete Account
+        </a>
+
         <form
             method="POST"
             action="{{ url_for('auth.logout') }}"

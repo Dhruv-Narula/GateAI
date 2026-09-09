@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1"
+    >
+
+    <title>Invite Sent · GateAI</title>
+
+    <link
+        rel="stylesheet"
+        href="/static/css/style.css"
+    >
+</head>
+
+<body>
+
+<main class="login-page">
+
+    <div class="login-card">
+
+        <div class="login-brand">
+            <div class="brand-icon">G</div>
+
+            <div>
+                <div class="brand-name">
+                    GateAI
+                </div>
+
+                <div class="brand-subtitle">
+                    Access Control
+                </div>
+            </div>
+        </div>
+
+        <h1>Invite sent</h1>
+
+        <p>
+            An invite was sent to
+            {{ invite_email }}.
+        </p>
+
+        <p>
+            The invite expires in 24 hours
+            and can only be used once.
+        </p>
+
+        <a
+            href="{{ url_for('dashboard.settings') }}"
+            class="primary-button"
+        >
+            Back to Settings
+        </a>
+
+    </div>
+
+</main>
+
+</body>
+
+</html>

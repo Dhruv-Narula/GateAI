@@ -62,6 +62,50 @@ Monitor your gate, camera, and vehicle activity.
     </div>
 </section>
 
+<section class="panel security-mode-panel">
+    <div class="panel-header compact">
+        <div>
+            <h2>Security Mode</h2>
+            <p>
+                Choose how GateAI should react.
+            </p>
+        </div>
+
+        <div
+            id="security-mode-status"
+            class="family-member-role-badge"
+        >
+            Home
+        </div>
+    </div>
+
+    <div class="button-row">
+        <button
+            id="security-mode-home"
+            type="button"
+            class="secondary-button"
+        >
+            Home
+        </button>
+
+        <button
+            id="security-mode-away"
+            type="button"
+            class="secondary-button"
+        >
+            Away
+        </button>
+
+        <button
+            id="security-mode-night"
+            type="button"
+            class="secondary-button"
+        >
+            Night
+        </button>
+    </div>
+</section>
+
 <section class="dashboard-grid">
     <article class="panel camera-panel">
         <div class="panel-header">
@@ -106,6 +150,45 @@ Monitor your gate, camera, and vehicle activity.
                     0 FPS
                 </span>
             </div>
+        </div>
+
+        <div class="camera-audio-controls">
+            <button
+                id="camera-audio-button"
+                type="button"
+                class="secondary-button"
+            >
+                Listen
+            </button>
+
+            <span
+                id="camera-audio-status"
+                class="muted"
+            >
+                Audio muted
+            </span>
+        </div>
+
+        <audio
+            id="camera-audio"
+            preload="none"
+        ></audio>
+
+        <div class="camera-talk-controls">
+            <button
+                id="camera-talk-button"
+                type="button"
+                class="secondary-button"
+            >
+                Hold to Talk
+            </button>
+
+            <span
+                id="camera-talk-status"
+                class="muted"
+            >
+                Talkback ready
+            </span>
         </div>
     </article>
 
@@ -278,6 +361,6 @@ Monitor your gate, camera, and vehicle activity.
 ></script>
 
 <script
-    src="{{ url_for('static', filename='js/dashboard.js') }}?v=5"
+    src="{{ url_for('static', filename='js/dashboard.js') }}?v10"
 ></script>
 {% endblock %}

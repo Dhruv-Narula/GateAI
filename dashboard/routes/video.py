@@ -1,3 +1,5 @@
+import subprocess
+
 from flask import (
     Blueprint,
     Response,
@@ -6,10 +8,12 @@ from flask import (
 from flask_login import current_user
 
 from camera.manager import CameraManager
+from recording.manager import RecordingManager
 
 
 def create_video_blueprint(
     camera: CameraManager,
+    recording_manager: RecordingManager,
 ) -> Blueprint:
     video_bp = Blueprint(
         "video",

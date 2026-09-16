@@ -176,4 +176,58 @@ def create_settings_blueprint(
             }
         )
 
+    @settings_bp.post(
+        "/api/security-mode"
+    )
+    def update_security_mode():
+        if not current_user.is_authenticated:
+            return jsonify(
+                {
+                    "success": False,
+                    "error": "Authentication required.",
+                }
+            ), 401
+
+        if current_user.family_id is None:
+            return jsonify(
+                {
+                    "success": False,
+                    "error": "GateAI system access required.",
+                }
+            ), 403
+
+        data = request.get_json(
+            silent=True
+        ) or {}
+
+        mode = data.get(
+            "mode"
+        )
+
+        try:
+            settings = (
+                settings_service
+                .set_security_mode(
+                    mode
+                )
+            )
+
+        except ValueError as error:
+            return jsonify(
+                {
+                    "success": False,
+                    "error": str(error),
+                }
+            ), 400
+
+        return jsonify(
+            {
+                "success": True,
+                "security_mode":
+                    settings[
+                        "security_mode"
+                    ],
+            }
+        )
+
     return settings_bp

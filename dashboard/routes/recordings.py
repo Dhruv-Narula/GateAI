@@ -208,6 +208,9 @@ def create_recordings_blueprint(base_dir):
         ) or {}
 
         paths = data.get("paths")
+        bulk_delete = (
+            paths is not None
+        )
 
         if paths is None:
             single_path = data.get("path")
@@ -243,7 +246,7 @@ def create_recordings_blueprint(base_dir):
                 }
             ), 400
 
-        if len(paths) > 500:
+        if len(paths) > 2000:
             return jsonify(
                 {
                     "error":
@@ -259,6 +262,7 @@ def create_recordings_blueprint(base_dir):
         )
 
         targets = []
+        skipped_missing = 0
 
         for relative_path in unique_paths:
             target = resolve_recording_target(
@@ -277,6 +281,10 @@ def create_recordings_blueprint(base_dir):
                 not target.exists()
                 or not target.is_file()
             ):
+                if bulk_delete:
+                    skipped_missing += 1
+                    continue
+
                 return jsonify(
                     {
                         "error":
@@ -342,6 +350,8 @@ def create_recordings_blueprint(base_dir):
             {
                 "success": True,
                 "deleted": deleted,
+                "skipped_missing":
+                    skipped_missing,
             }
         )
 

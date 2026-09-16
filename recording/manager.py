@@ -21,6 +21,7 @@ class RecordingManager:
         password: str,
         duration: int = 30,
         max_storage_gb: float = 10.0,
+        settings_service=None,
     ):
         self.base_dir = Path(
             base_dir
@@ -33,6 +34,10 @@ class RecordingManager:
         self.duration = duration
         self.max_storage_gb = float(
             max_storage_gb
+        )
+
+        self.settings_service = (
+            settings_service
         )
 
         self.enabled = True
@@ -82,6 +87,48 @@ class RecordingManager:
         self.current_plate = None
         self.current_authorized = None
 
+    def _get_recording_duration(self) -> int:
+        mode = "home"
+
+        if self.settings_service is not None:
+            try:
+                settings = (
+                    self.settings_service
+                    .get_all()
+                )
+
+                mode = str(
+                    settings.get(
+                        "security_mode",
+                        "home",
+                    )
+                ).lower()
+
+            except Exception as error:
+                logger.warning(
+                    "Unable to read recording "
+                    "security mode: %s",
+                    error,
+                )
+
+        base_duration = int(
+            self.duration
+        )
+
+        if mode == "away":
+            return max(
+                base_duration,
+                45,
+            )
+
+        if mode == "night":
+            return max(
+                base_duration,
+                60,
+            )
+
+        return base_duration
+
     def _build_rtsp_url(self) -> str:
         username = quote(
             self.username,
@@ -96,7 +143,7 @@ class RecordingManager:
         return (
             f"rtsp://{username}:{password}"
             f"@{self.ip}:554/"
-            f"h264Preview_01_main"
+            f"h264Preview_01_sub"
         )
 
     @staticmethod
@@ -415,6 +462,15 @@ class RecordingManager:
                 output_path,
             )
 
+            recording_duration = (
+                self._get_recording_duration()
+            )
+
+            logger.info(
+                "Recording duration: %s seconds.",
+                recording_duration,
+            )
+
             command = [
                 "ffmpeg",
                 "-y",
@@ -423,7 +479,7 @@ class RecordingManager:
                 "-i",
                 rtsp_url,
                 "-t",
-                str(self.duration),
+                str(recording_duration),
                 "-map",
                 "0:v:0",
                 "-map",

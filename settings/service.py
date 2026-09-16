@@ -24,6 +24,32 @@ class SettingsService:
             )
         )
 
+        current_settings = self.store.get_all()
+
+        security_mode = str(
+            data.get(
+                "security_mode",
+                current_settings.get(
+                    "security_mode",
+                    "home",
+                ),
+            )
+        ).lower()
+
+        if security_mode not in (
+            "home",
+            "away",
+            "night",
+        ):
+            raise ValueError(
+                "Security mode must be "
+                "'home', 'away', or 'night'."
+            )
+
+        settings["security_mode"] = (
+            security_mode
+        )
+
         settings["detection_attempts"] = (
             self._integer(
                 data.get(
@@ -193,6 +219,28 @@ class SettingsService:
 
         return self.store.update(
             settings
+        )
+
+    def set_security_mode(
+        self,
+        mode: str,
+    ) -> dict:
+        mode = str(mode).lower()
+
+        if mode not in (
+            "home",
+            "away",
+            "night",
+        ):
+            raise ValueError(
+                "Security mode must be "
+                "'home', 'away', or 'night'."
+            )
+
+        return self.store.update(
+            {
+                "security_mode": mode,
+            }
         )
 
     @staticmethod

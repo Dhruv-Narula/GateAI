@@ -614,10 +614,16 @@ def create_invite():
         expires_hours=24,
     )
 
-    invite_url = url_for(
-        "auth.accept_invite",
-        token=token,
-        _external=True,
+    public_base_url = (
+        "https://gatepi.tail9ec06a.ts.net"
+    )
+
+    invite_url = (
+        f"{public_base_url}"
+        f"{url_for(
+            'auth.accept_invite',
+            token=token,
+        )}"
     )
 
     try:

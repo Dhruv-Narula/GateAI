@@ -5,6 +5,7 @@ from pathlib import Path
 
 DEFAULT_SETTINGS = {
     "debug_mode": False,
+    "security_mode": "home",
     "detection_attempts": 3,
     "retry_delay": 1.0,
     "minimum_confidence": 80.0,

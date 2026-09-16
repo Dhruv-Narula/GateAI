@@ -21,6 +21,7 @@ class DetectionWorker:
         success_confidence: float = 90.0,
         recording_manager=None,
         gate_controller=None,
+        settings_service=None,
     ):
         self.camera = camera
         self.pipeline = pipeline
@@ -57,6 +58,68 @@ class DetectionWorker:
         self.gate_controller = (
             gate_controller
         )
+
+        self.settings_service = (
+            settings_service
+        )
+
+    def _get_mode_profile(self) -> dict:
+        mode = "home"
+
+        if self.settings_service is not None:
+            try:
+                settings = (
+                    self.settings_service
+                    .get_all()
+                )
+
+                mode = str(
+                    settings.get(
+                        "security_mode",
+                        "home",
+                    )
+                ).lower()
+
+            except Exception as error:
+                logger.warning(
+                    "Unable to read security "
+                    "mode: %s",
+                    error,
+                )
+
+        if mode == "away":
+            return {
+                "mode": "away",
+                "attempts": max(
+                    self.max_attempts,
+                    5,
+                ),
+                "retry_delay": max(
+                    self.retry_delay,
+                    1.0,
+                ),
+            }
+
+        if mode == "night":
+            return {
+                "mode": "night",
+                "attempts": max(
+                    self.max_attempts,
+                    7,
+                ),
+                "retry_delay": max(
+                    self.retry_delay,
+                    1.25,
+                ),
+            }
+
+        return {
+            "mode": "home",
+            "attempts":
+                self.max_attempts,
+            "retry_delay":
+                self.retry_delay,
+        }
 
     def start(self) -> None:
         if self.running:
@@ -128,18 +191,34 @@ class DetectionWorker:
         self,
     ) -> None:
         try:
+            profile = (
+                self._get_mode_profile()
+            )
+
+            attempt_count = int(
+                profile["attempts"]
+            )
+
+            retry_delay = float(
+                profile["retry_delay"]
+            )
+
             logger.info(
-                "ALPR triggered by vehicle event."
+                "ALPR triggered by vehicle "
+                "event. Security mode: %s. "
+                "Attempts: %s.",
+                profile["mode"],
+                attempt_count,
             )
 
             for attempt in range(
                 1,
-                self.max_attempts + 1,
+                attempt_count + 1,
             ):
                 logger.info(
                     f"ALPR attempt "
                     f"{attempt}/"
-                    f"{self.max_attempts}"
+                    f"{attempt_count}"
                 )
 
                 result = (
@@ -167,10 +246,10 @@ class DetectionWorker:
 
                 if (
                     attempt
-                    < self.max_attempts
+                    < attempt_count
                 ):
                     time.sleep(
-                        self.retry_delay
+                        retry_delay
                     )
 
             logger.info(
@@ -181,7 +260,7 @@ class DetectionWorker:
 
         except Exception as error:
             logger.exception(
-                "ALPR trigger error:",
+                "ALPR trigger error: %s",
                 error,
             )
 

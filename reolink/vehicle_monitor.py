@@ -75,7 +75,7 @@ class ReolinkVehicleMonitor:
                 or data[0].get("code") != 0
             ):
                 logger.error(
-                    "Reolink login failed:",
+                    "Reolink login failed: %s",
                     data,
                 )
                 return False
@@ -93,7 +93,7 @@ class ReolinkVehicleMonitor:
 
         except Exception as error:
             logger.exception(
-                "Reolink login error:",
+                "Reolink login error: %s",
                 error,
             )
 
@@ -167,21 +167,13 @@ class ReolinkVehicleMonitor:
 
         except Exception as error:
             logger.exception(
-                "Reolink AI state error:",
+                "Reolink AI state error: %s",
                 error,
             )
 
             self.token = None
 
             return None
-
-    def simulate_vehicle_detection(self):
-        logger.debug(
-            "REOLINK TEST: Simulating vehicle detection."
-        )
-
-        self.recording_manager.start_vehicle_recording()
-        self.detection_worker.trigger()
 
     def simulate_vehicle_detection(
         self,
@@ -193,6 +185,79 @@ class ReolinkVehicleMonitor:
 
         self.recording_manager.start_vehicle_recording()
         self.detection_worker.trigger()
+
+    def set_siren(
+        self,
+        enabled: bool,
+    ) -> bool:
+        if self.token is None:
+            if not self._login():
+                return False
+
+        body = [
+            {
+                "cmd": "AudioAlarmPlay",
+                "action": 0,
+                "param": {
+                    "channel": 0,
+                    "alarm_mode": "manul",
+                    "manual_switch":
+                        1 if enabled else 0,
+                },
+            }
+        ]
+
+        try:
+            response = requests.post(
+                self.base_url,
+                params={
+                    "cmd": "AudioAlarmPlay",
+                    "token": self.token,
+                },
+                json=body,
+                timeout=5,
+                verify=False,
+            )
+
+            response.raise_for_status()
+
+            data = response.json()
+
+            if (
+                not data
+                or data[0].get("code") != 0
+            ):
+                logger.error(
+                    "Reolink siren request failed: %s",
+                    data,
+                )
+
+                return False
+
+            logger.info(
+                "Reolink siren %s.",
+                "started"
+                if enabled
+                else "stopped",
+            )
+
+            return True
+
+        except Exception as error:
+            logger.exception(
+                "Reolink siren error: %s",
+                error,
+            )
+
+            self.token = None
+
+            return False
+
+    def start_siren(self) -> bool:
+        return self.set_siren(True)
+
+    def stop_siren(self) -> bool:
+        return self.set_siren(False)
 
     def _run(self) -> None:
         logger.info(

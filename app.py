@@ -28,6 +28,8 @@ from flask_login import (
     current_user,
 )
 
+from dashboard.api.camera import create_camera_api_blueprint
+
 from auth.invite_store import InviteStore
 
 from auth.reset_store import PasswordResetStore
@@ -335,6 +337,7 @@ def create_app():
         max_storage_gb=gateai_settings[
             "recording_max_storage_gb"
         ],
+        settings_service=settings_service,
     )
 
     recording_manager.enabled = (
@@ -386,6 +389,7 @@ def create_app():
 
     recording_manager=recording_manager,
     gate_controller=gate_controller,
+    settings_service=settings_service,
     )
 
 
@@ -459,7 +463,18 @@ def create_app():
 
     app.register_blueprint(auth_bp)
     app.register_blueprint(dashboard_bp)
-    app.register_blueprint(create_video_blueprint(camera))
+    app.register_blueprint(
+        create_video_blueprint(
+            camera,
+            recording_manager,
+        )
+    )
+
+    app.register_blueprint(
+        create_camera_api_blueprint(
+            reolink_vehicle_monitor
+        )
+    )
 
     app.register_blueprint(
         create_gate_blueprint(
@@ -552,7 +567,6 @@ if __name__ == "__main__":
     detection_worker.start()
     reolink_vehicle_monitor.start()
     schedule_worker.start()
-
     start_status_broadcaster(
         socketio,
         system_state,

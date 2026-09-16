@@ -291,13 +291,24 @@ async function deleteSelected() {
                 }
             );
 
-        const data =
-            await response.json();
+        const responseText =
+            await response.text();
+
+        let data = {};
+
+        try {
+            data = JSON.parse(
+                responseText
+            );
+        } catch (parseError) {
+            data = {};
+        }
 
         if (!response.ok) {
             throw new Error(
                 data.error ||
-                "Delete failed"
+                responseText ||
+                `Delete failed (${response.status})`
             );
         }
 
@@ -310,7 +321,8 @@ async function deleteSelected() {
         );
 
         window.alert(
-            "Unable to delete selected recordings."
+            "Unable to delete selected recordings: "
+            + error.message
         );
     }
 }

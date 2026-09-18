@@ -14,6 +14,18 @@ def create_camera_api_blueprint(
         __name__,
     )
 
+    @camera_api_bp.get(
+        "/api/camera/webrtc-auth"
+    )
+    def webrtc_auth():
+        if not current_user.is_authenticated:
+            return "", 401
+
+        if current_user.family_id is None:
+            return "", 403
+
+        return "", 204
+
     @camera_api_bp.post(
         "/api/camera/siren"
     )

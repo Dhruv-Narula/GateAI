@@ -194,6 +194,7 @@ def create_app():
             "auth.verify_reset_code",
             "auth.resend_reset_code",
             "auth.reset_password",
+            "camera_api.webrtc_auth",
             "static",
         }
 
@@ -206,6 +207,7 @@ def create_app():
                 "auth.delete_account",
                 "auth.join_family",
                 "auth.accept_invite",
+                "camera_api.webrtc_auth",
                 "static",
             }
 

@@ -174,10 +174,11 @@ class SettingsService:
         if relay_mode not in (
             "simulation",
             "gpio",
+            "usb_hid",
         ):
             raise ValueError(
                 "Relay mode must be "
-                "'simulation' or 'gpio'."
+                "'simulation', 'gpio', or 'usb_hid'."
             )
 
         settings["relay_mode"] = (

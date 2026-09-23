@@ -4,7 +4,35 @@ import time
 
 logger = logging.getLogger(__name__)
 
+
 class GateController:
+    USB_RELAY_VENDOR_ID = 0x16C0
+    USB_RELAY_PRODUCT_ID = 0x05DF
+
+    USB_RELAY_ON = [
+        0x00,
+        0xFF,
+        0x01,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+    ]
+
+    USB_RELAY_OFF = [
+        0x00,
+        0xFD,
+        0x01,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+        0x00,
+    ]
+
     def __init__(
         self,
         pulse_seconds: float = 1.0,
@@ -48,6 +76,32 @@ class GateController:
             initial=self._relay_off_value(),
         )
 
+    def _send_usb_relay_command(self, command):
+        import hid
+
+        device = hid.device()
+
+        try:
+            device.open(
+                self.USB_RELAY_VENDOR_ID,
+                self.USB_RELAY_PRODUCT_ID,
+            )
+
+            device.write(command)
+
+        finally:
+            device.close()
+
+    def _usb_relay_on(self):
+        self._send_usb_relay_command(
+            self.USB_RELAY_ON
+        )
+
+    def _usb_relay_off(self):
+        self._send_usb_relay_command(
+            self.USB_RELAY_OFF
+        )
+
     def reconfigure(
         self,
         mode: str,
@@ -56,13 +110,21 @@ class GateController:
         pulse_seconds: float,
     ):
         old_mode = self.mode
-        old_pin = self.gpio_pin
 
         if (
             old_mode == "gpio"
             and self.gpio is not None
         ):
             self.cleanup()
+
+        if old_mode == "usb_hid":
+            try:
+                self._usb_relay_off()
+            except Exception:
+                logger.exception(
+                    "Failed to turn USB relay off "
+                    "during reconfiguration."
+                )
 
         self.mode = mode
         self.gpio_pin = gpio_pin
@@ -128,6 +190,19 @@ class GateController:
                     self._relay_off_value(),
                 )
 
+            elif self.mode == "usb_hid":
+                logger.info(
+                    "Activating USB HID relay."
+                )
+
+                self._usb_relay_on()
+
+                time.sleep(
+                    self.pulse_seconds
+                )
+
+                self._usb_relay_off()
+
             else:
                 logger.error(
                     f"Unknown gate mode: {self.mode}"
@@ -137,15 +212,33 @@ class GateController:
                 "Gate trigger complete."
             )
 
+        except Exception:
+            logger.exception(
+                "Gate trigger failed."
+            )
+
         finally:
             if (
                 self.mode == "gpio"
                 and self.gpio is not None
             ):
-                self.gpio.output(
-                    self.gpio_pin,
-                    self._relay_off_value(),
-                )
+                try:
+                    self.gpio.output(
+                        self.gpio_pin,
+                        self._relay_off_value(),
+                    )
+                except Exception:
+                    logger.exception(
+                        "Failed to turn GPIO relay off."
+                    )
+
+            elif self.mode == "usb_hid":
+                try:
+                    self._usb_relay_off()
+                except Exception:
+                    logger.exception(
+                        "Failed to ensure USB relay is off."
+                    )
 
             self.lock.release()
 
@@ -156,9 +249,20 @@ class GateController:
         ):
             self.gpio.output(
                 self.gpio_pin,
-                self.gpio._relay_off_value(),
+                self._relay_off_value(),
             )
 
             self.gpio.cleanup(
                 self.gpio_pin
             )
+
+            self.gpio = None
+
+        elif self.mode == "usb_hid":
+            try:
+                self._usb_relay_off()
+            except Exception:
+                logger.exception(
+                    "Failed to turn USB relay off "
+                    "during cleanup."
+                )

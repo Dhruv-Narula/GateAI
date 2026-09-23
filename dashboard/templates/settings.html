@@ -150,7 +150,8 @@ Configure GateAI detection, recording, and camera automation.
                     <strong>Relay Mode</strong>
                     <p>
                         Choose whether GateAI simulates
-                        the relay or uses Raspberry Pi GPIO.
+                        the relay, uses Raspberry Pi GPIO,
+                        or controls a USB HID relay.
                     </p>
                 </div>
 
@@ -161,6 +162,10 @@ Configure GateAI detection, recording, and camera automation.
 
                     <option value="gpio" disabled>
                         GPIO
+                    </option>
+
+                    <option value="usb_hid">
+                        USB HID Relay
                     </option>
                 </select>
             </label>

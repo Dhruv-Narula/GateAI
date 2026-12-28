@@ -1,360 +1,171 @@
-# 🚗 GateAI
+# GateAI
 
-GateAI is a self-hosted smart gate access control system built on a Raspberry Pi. It combines computer vision, license plate recognition, and a modern web dashboard to automatically identify vehicles, verify authorization, log detections, record events, and control gate access.
+### AI-Powered Driveway Access Control and Home Security
 
-The project is designed to be modular, allowing new cameras, detection engines, and hardware to be added without major changes to the rest of the system.
+**Designed and developed by Dhruv Narula**
 
----
-
-## Features
-
-### Dashboard
-- Live camera feed
-- Automatic camera reconnection
-- Live camera audio
-- Push-to-talk through the camera speaker
-- Real-time system status
-- CPU, memory, storage, and temperature monitoring
-- Gate status monitoring
-- Recent activity feed
-- Home, Away, and Night security modes
-- Remote access through Tailscale
-- Responsive desktop and mobile interface
-
-### Vehicle Management
-- Add and remove authorized vehicles
-- Persistent vehicle database
-- Vehicle ownership information
-- Authorized and unauthorized vehicle classification
-- Detection simulator for testing
-
-### Detection History
-- SQLite database
-- Permanent detection logging
-- Search by license plate
-- Filter authorized and unauthorized detections
-- Confidence score tracking
-- Individual and bulk deletion
-
-### Recordings
-- Automatic recording when vehicles are detected
-- H.264 video recording
-- Audio included in saved recordings
-- Recordings organized by date
-- Plate and authorization information added to filenames
-- Browser playback
-- Individual and bulk recording deletion
-- Automatic storage retention
-- Configurable maximum recording storage
-
-### Security and Accounts
-- User authentication
-- Owner, admin, and user roles
-- Family-based access
-- Family invitations
-- Password reset
-- Login rate limiting
-- CSRF protection
-- Authenticated WebRTC access
-
-### Camera Integration
-- Reolink IP camera support
-- Reolink vehicle detection events
-- Automatic ALPR triggering
-- Automatic recording triggering
-- Live RTSP video
-- Low-latency WebRTC audio
-- Push-to-talk
-- Automatic camera feed reconnection
-
-### Gate Scheduling
-- Automatic gate schedules
-- Configurable open and close actions
-- Persistent schedule storage
-- Background schedule worker
+![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
+![Raspberry Pi](https://img.shields.io/badge/Raspberry%20Pi-C51A4A?style=flat-square&logo=raspberrypi&logoColor=white)
+![Flask](https://img.shields.io/badge/Flask-000000?style=flat-square&logo=flask&logoColor=white)
+![OpenCV](https://img.shields.io/badge/OpenCV-5C3EE8?style=flat-square&logo=opencv&logoColor=white)
+![Status](https://img.shields.io/badge/Status-Completed-success?style=flat-square)
 
 ---
 
-## Current Progress
+## Project Overview
 
-### Completed
+GateAI is an independently developed intelligent driveway access control and home security system that combines artificial intelligence, computer vision, embedded systems, wireless communication, and full-stack software development.
 
-- Multi-page web dashboard
-- Responsive mobile interface
-- Live MJPEG camera streaming
-- Automatic camera reconnection
-- Modular Flask backend
-- Vehicle database
-- Detection simulator
-- SQLite detection history
-- Live Socket.IO updates
-- FastPlateOCR integration
-- YOLO license plate detection
-- Reolink vehicle detection integration
-- Automatic vehicle recordings
-- Audio in saved recordings
-- Recording browser and playback
-- Bulk recording deletion
-- Automatic recording storage retention
-- Live camera audio
-- Push-to-talk
-- Home, Away, and Night security modes
-- User authentication
-- Family accounts and roles
-- Family invitations
-- Password reset
-- Gate scheduling
-- Gate controller abstraction
-- GPIO relay support
-- USB HID relay support
-- Physical USB relay control tested successfully
-- Authenticated WebRTC signaling
-- Remote access using Tailscale
-- Automated local backups
+The system automatically recognizes approaching vehicles, identifies their license plates, verifies authorization, and opens the gate for authorized vehicles without requiring traditional remote controls.
 
-### In Progress
+What began as a personal project to automate my family's driveway gate evolved into a comprehensive security and access management platform running on a Raspberry Pi.
 
-- Physical gate relay installation
-- Real vehicle ALPR testing
-- Final camera positioning and tuning
-- Gate position sensing
-- Reolink siren controls
+**Project Timeline:** July–December 2026
 
-### Planned
+**Development:** Independent engineering project
 
-- Automatic physical gate opening
-- Multiple camera support
-- Detection analytics
-- Notifications
-- Off-device backups
-- Easier installation and deployment
+**Project Status:** Completed and connected to the physical gate
 
 ---
 
-## Architecture
+## Key Features
 
-```text
-                Reolink Camera
-                     │
-          ┌──────────┼──────────┐
-          │          │          │
-          ▼          ▼          ▼
-   Vehicle Events   Video     Audio
-          │          │          │
-          ▼          │          ▼
-  Detection Worker   │       go2rtc
-          │          │          │
-          ▼          │          ▼
- License Plate       │       WebRTC
- Recognition         │          │
-          │          │          ▼
-          ▼          │        nginx
-   Vehicle Database  │          │
-          │          │          ▼
-   ┌──────┴──────┐   │   GateAI Authentication
-   ▼             ▼   │          │
-Authorized   Unauthorized       ▼
-   │             │        Web Dashboard
-   └──────┬──────┘
-          ▼
- Detection History
-          │
-          ├──────────────► Recording Manager
-          │
-          ▼
-   Dashboard Server
-          │
-     Socket.IO Updates
-          │
-          ▼
-     Web Dashboard
-          │
-          ▼
-    Gate Controller
-          │
-        ┌──────┼──────┐
-        ▼      ▼      ▼
- Simulation  GPIO  USB HID
-                      │
-                      ▼
-                 Gate Relay
+### Artificial Intelligence and Computer Vision
+
+- Automatic License Plate Recognition (ALPR)
+- YOLO-based license plate detection
+- FastPlateOCR character recognition
+- OpenCV image preprocessing and enhancement
+- License plate localization and cropping
+- Recognition confidence scoring
+- Automated vehicle authorization
+- Configurable recognition attempts
+- Local AI processing without cloud-based recognition
+
+### Intelligent Gate Automation
+
+- Authorized vehicle-based gate opening logic
+- Manual gate control
+- USB HID relay integration
+- Long-range LoRa communication architecture
+- Scheduled automation
+- Configurable relay activation
+- Simulation and hardware testing modes
+- Adjustable automatic closing controls
+
+    K --> L[Gate Operator]
+    B --> M[Video Recording]
+    B --> N[Flask Backend]
+    N --> O[Web Dashboard]
+    M --> O
+    I --> O
+    O --> P[Remote Access]
 ```
 
----
-
-## Project Structure
-
-```text
-GateAI
-│
-├── app.py
-├── requirements.txt
-│
-├── auth/
-├── camera/
-├── dashboard/
-│   ├── api/
-│   ├── models/
-│   ├── routes/
-│   ├── static/
-│   ├── templates/
-│   └── utils/
-│
-├── detection/
-├── gate/
-├── recording/
-├── reolink/
-├── relay/
-├── settings/
-├── services/
-├── data/
-├── recordings/
-├── images/
-├── logs/
-├── runtime/
-└── archive/
-```
+The system separates computer vision, hardware control, recording, authentication, and dashboard functionality into independent modules to improve maintainability and scalability.
 
 ---
 
-## Technologies
+## How It Works
 
-- Python
-- Flask
-- Flask-Login
-- Flask-SocketIO
-- OpenCV
-- YOLO
-- FastPlateOCR
-- SQLite
-- FFmpeg
-- FFprobe
-- go2rtc
-- WebRTC
-- nginx
-- HTML
-- CSS
-- JavaScript
-- Tailscale
-- Tailscale Funnel
-- hidapi
-- systemd
+1. The security camera detects an approaching vehicle.
+2. GateAI receives the vehicle detection event.
+3. The system captures and processes camera images.
+4. YOLO identifies the license plate region.
+5. OpenCV crops and enhances the license plate image.
+6. FastPlateOCR recognizes the plate characters.
+7. GateAI compares the recognized plate against its authorized vehicle database.
+8. Authorized vehicles generate a gate-opening request, and the gate opens.
+9. Vehicle activity is recorded in the system history.
+10. The web dashboard updates in real time.
+
+All license plate recognition is performed locally on the Raspberry Pi.
 
 ---
 
-## Hardware
+## Engineering Challenges and Solutions
 
-### Current Hardware
+### 1. License Plate Recognition Accuracy
 
-- Raspberry Pi 3B
-- Reolink RLC-811WA IP camera
-- USB HID relay module
-- Raspberry Pi OS
-- LiftMaster LA400 gate system
+**Challenge**
 
-### Planned Hardware
+License plates were difficult to recognize consistently because of camera angles, lighting conditions, image quality, and background interference.
 
-- Gate-side dry-contact relay wiring
-- Gate position sensor
-- Final outdoor installation hardware
+**Solution**
 
----
+I developed a multi-stage recognition pipeline combining YOLO, OpenCV, and FastPlateOCR. Rather than processing the entire camera image, the system identifies the license plate region, crops it, and enhances the image before character recognition.
 
-## Installation
+This approach improved recognition performance during saved-image testing.
 
-Clone the repository:
+### 2. Long-Range Wireless Communication
 
-```bash
-git clone https://github.com/YOUR_USERNAME/GateAI.git
+**Challenge**
+
+The driveway gate is approximately 100–150 feet from the main processing system. Relying exclusively on Wi-Fi for hardware control introduced connectivity and reliability challenges.
+
+**Solution**
+
+I developed a LoRa-based communication architecture using Ebyte wireless transceivers.
+
+This separates low-bandwidth gate control signals from the higher-bandwidth camera video stream and provides an alternative communication method for the physical gate interface.
+
+USB relay activation and local LoRa input triggering were successfully tested, and the system now operates the physical gate.
+| LiftMaster Gate Operator | Physical gate operation |
+| SECO-LARM Magnetic Contact Sensor | Gate position sensing |
+- Controlled a physical USB relay through the web dashboard.
+- Tested LoRa input triggering for wireless hardware communication.
+- Integrated the system with the physical gate so authorized vehicles open it automatically.
+git clone https://github.com/Dhruv-Narula/GateAI.git
 cd GateAI
-```
 
-Create a virtual environment:
-
-```bash
 python3 -m venv .venv
-```
-
-Activate it:
-
-Linux/macOS:
-
-```bash
 source .venv/bin/activate
-```
 
-Windows:
-
-```powershell
-.venv\Scripts\activate
-```
-
-Install dependencies:
-
-```bash
 pip install -r requirements.txt
 ```
 
-Configure the required environment variables in `.env`.
-
-Run the application:
+The application requires additional configuration for camera credentials, recognition models, authentication, networking, and hardware interfaces.
 
 ```bash
 python app.py
 ```
 
-GateAI can also be configured as a systemd service so it starts automatically when the Raspberry Pi boots.
+Physical hardware should only be connected after compatibility and safety validation.
 
 ---
 
-## Roadmap
+## Privacy and Safety
 
-- [x] Live Dashboard
-- [x] Live Camera Stream
-- [x] Automatic Camera Reconnection
-- [x] Vehicle Database
-- [x] Vehicle Simulator
-- [x] Detection History
-- [x] FastPlateOCR Integration
-- [x] YOLO Plate Detection
-- [x] Automatic Recordings
-- [x] Recording Audio
-- [x] Recording Management
-- [x] Reolink Vehicle Detection
-- [x] Live Camera Audio
-- [x] Push-to-Talk
-- [x] Home / Away / Night Modes
-- [x] User Authentication
-- [x] Family Accounts and Roles
-- [x] Password Reset
-- [x] Gate Scheduling
-- [x] Relay Controller Software
-- [x] GPIO Relay Support
-- [x] USB HID Relay Support
-- [x] GateAI-to-USB-Relay Control Testing
-- [x] Authenticated WebRTC Signaling
-- [x] Authenticated Remote Access
-- [x] Automated Local Backups
-- [ ] Physical Gate Relay Installation
-- [ ] Real Vehicle ALPR Testing
-- [ ] Final Camera Positioning
-- [ ] Gate Position Sensor
-- [ ] Automatic Physical Gate Opening
-- [ ] Reolink Siren Controls
-- [ ] Wi-Fi Recovery Testing
-- [ ] Day and Night Recognition Testing
-- [ ] Moving and Angled Plate Testing
-- [ ] Off-Device Backups
-- [ ] Final Reliability Testing
+GateAI performs license plate recognition locally rather than sending vehicle images to an external recognition service.
+
+Private credentials, account information, vehicle records, and surveillance recordings are excluded from the public source distribution.
+
+GateAI is an engineering project designed to supplement existing gate access and safety systems. Physical gate integration must preserve manufacturer-provided safety mechanisms.
 
 ---
 
-## Screenshots
+## Conclusion
 
-Screenshots will be added as the dashboard and remaining pages are completed.
+GateAI represents the integration of artificial intelligence, computer engineering, software development, cybersecurity, and wireless communication into a working real-world engineering project.
+
+Throughout development, I encountered challenges involving recognition accuracy, wireless connectivity, hardware compatibility, computational limitations, and application security.
+
+Solving these challenges required experimentation, research, debugging, and continuous refinement across both hardware and software.
+
+The completed project demonstrates how affordable embedded computing hardware can be used to develop an intelligent, locally processed access control and home security platform that operates a real gate.
+
+Future refinements focus on long-term reliability and additional features.
 
 ---
 
-## License
+## Author
 
-This project is licensed under the MIT License.
+**Dhruv Narula**
+
+Independent Developer and Project Creator
+
+July–December 2026
+
+---
+
+**GateAI — Intelligent Access. Local Processing. Connected Security.**
